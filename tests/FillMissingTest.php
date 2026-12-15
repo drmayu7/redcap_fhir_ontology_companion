@@ -35,6 +35,12 @@ final class FillMissingTest extends TestCase
         'dx_version' => '19999999103|' . self::VERSION,
     ];
 
+    private const SECOND_SOURCE = [
+        'op' => ['form' => 'visit', 'annotation' => ''],
+        'op_term' => ['form' => 'visit', 'annotation' => '@SCT-TERM-OF="op"'],
+        'op_version' => ['form' => 'visit', 'annotation' => '@SCT-VERSION-OF="op"'],
+    ];
+
     private FakeRedcap $redcap;
     private FakeTerminologyServer $server;
 
@@ -72,14 +78,15 @@ final class FillMissingTest extends TestCase
         self::assertStringContainsString('Rows filled: 0. Already filled: 1.', $text);
     }
 
-    public function testReplacesEveryFieldOfARowWhoseCodeChanged(): void
+    /** @dataProvider otherCodes */
+    public function testReplacesEveryFieldOfARowWhoseCodeChanged(string $recorded): void
     {
         $this->redcap->importRecord(7, '1', [
             'dx' => self::CODE,
             'dx_fsn' => 'Square knee (finding)',
             'dx_pt' => 'Square knee',
             'dx_tag' => 'finding',
-            'dx_version' => '29999999105|' . self::VERSION,
+            'dx_version' => "$recorded|" . self::VERSION,
         ]);
         $this->server->willReply(200, LookupReply::snowstorm('Purple elbow', [], self::VERSION));
 
@@ -91,10 +98,17 @@ final class FillMissingTest extends TestCase
         );
     }
 
+    /** @return array<string, array{string}> */
+    public function otherCodes(): array
+    {
+        return ['another code' => ['29999999105'], 'a longer code that starts the same' => ['1999999910399']];
+    }
+
     public function testLeavesRowsWithoutASnomedCodeAlone(): void
     {
         $this->redcap->importRecord(7, '1', ['dx' => '']);
         $this->redcap->importRecord(7, '2', ['dx' => '1234-5|http://loinc.org']);
+        $this->redcap->importRecord(7, '3', ['dx' => self::CODE . '/other']);
 
         $this->clickFillMissing();
 
@@ -318,7 +332,7 @@ final class FillMissingTest extends TestCase
         self::assertSame(['dx' => self::CODE], $this->redcap->record(7, '2'));
         self::assertSame(['dx' => self::CODE] + self::FILLED, $this->redcap->record(7, '3'));
         self::assertStringContainsString('Rows filled: 2.', $text);
-        self::assertStringContainsString('Record 2: REDCap did not save it: Invented <b>refusal</b>', $text);
+        self::assertStringContainsString('Record 2, dx (code 19999999103): REDCap did not save it: Invented <b>refusal</b>', $text);
     }
 
     /** @return array<string, array{string|\Throwable}> */
@@ -372,6 +386,58 @@ final class FillMissingTest extends TestCase
 
         self::assertSame(['dx' => self::CODE, 'op' => self::CODE] + self::FILLED, $this->redcap->record(7, '1'));
         self::assertCount(1, $this->server->requests());
+    }
+
+    public function testFillsEverySourceFieldOfARecord(): void
+    {
+        $this->redcap->createProject(7, self::FIELDS + self::SECOND_SOURCE);
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE, 'op' => '29999999105|http://snomed.info/sct']);
+        $this->server->willReply(200, self::purpleElbow());
+        $this->server->willReply(200, LookupReply::snowstorm('Square knee', [], self::VERSION));
+
+        $text = $this->clickFillMissing();
+
+        self::assertSame(
+            ['dx' => self::CODE, 'op' => '29999999105|http://snomed.info/sct'] + self::FILLED
+                + ['op_term' => 'Square knee', 'op_version' => '29999999105|' . self::VERSION],
+            $this->redcap->record(7, '1')
+        );
+        self::assertStringContainsString('Rows filled: 2.', $text);
+    }
+
+    public function testAFieldRedcapRefusesAffectsOnlyItsOwnSourceField(): void
+    {
+        $this->redcap->createProject(7, self::SECOND_SOURCE + self::FIELDS);
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE, 'op' => self::CODE]);
+        $this->redcap->refuseField('op_term', 'Invented refusal');
+        $this->server->willReply(200, self::purpleElbow());
+        $this->server->willReply(200, self::purpleElbow());
+
+        $text = $this->clickFillMissing();
+
+        self::assertSame(['dx' => self::CODE, 'op' => self::CODE] + self::FILLED, $this->redcap->record(7, '1'));
+        self::assertStringContainsString('Rows filled: 1.', $text);
+        self::assertStringContainsString(
+            'Record 1, op (code 19999999103): REDCap did not save it: Invented refusal',
+            $text
+        );
+    }
+
+    public function testSaysWhichFieldsTheServerSuppliedNothingFor(): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE]);
+        $this->server->willReply(200, LookupReply::snowstorm(
+            null,
+            [['en', LookupReply::FSN, 'Purple elbow']],
+            self::VERSION
+        ));
+
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString(
+            'Record 1, dx (code 19999999103): the terminology server supplied nothing for dx_pt, dx_tag.',
+            $text
+        );
     }
 
     public function testNeverCutsALongTermShort(): void

@@ -43,8 +43,6 @@ final class Backfill
                 $skipped++;
                 continue;
             }
-            $writes = [];
-            $rows = 0;
             foreach ($events as $event => $values) {
                 foreach ($usable as $source) {
                     $code = self::code($values[$source['field']] ?? null);
@@ -55,29 +53,42 @@ final class Backfill
                         $report['alreadyFilled']++;
                         continue;
                     }
-                    $lookup = $this->server->lookup($code);
-                    if ($lookup->error !== null) {
-                        $report['problems'][] = "Record $record, {$source['field']} (code $code): {$lookup->error}.";
-                        continue;
+                    [$saved, $problem] = $this->fill((string) $record, $event, $source['filled'], $code);
+                    $report['filled'] += $saved ? 1 : 0;
+                    if ($problem !== null) {
+                        $report['problems'][] = "Record $record, {$source['field']} (code $code): $problem";
                     }
-                    $writes[$event] = self::values($source['filled'], $code, $lookup) + ($writes[$event] ?? []);
-                    $rows++;
                 }
-            }
-            if ($writes === []) {
-                continue;
-            }
-            $error = $this->records->save((string) $record, $writes);
-            if ($error === null) {
-                $report['filled'] += $rows;
-            } else {
-                $report['problems'][] = "Record $record: REDCap did not save it: $error";
             }
         }
         if ($skipped > 0) {
             $report['problems'][] = "Records with repeating forms or events, which this version skips: $skipped.";
         }
         return $report;
+    }
+
+    /**
+     * Looks one code up and writes all its Filled fields together. Other Source fields of the record have their own
+     * writes, because one field that REDCap refuses makes it reject the whole call.
+     *
+     * @param list<array{field: string, tag: string, termType: string|null}> $filled
+     * @return array{bool, string|null} whether the fields were written, and what went wrong or is missing
+     */
+    private function fill(string $record, int $event, array $filled, string $code): array
+    {
+        $lookup = $this->server->lookup($code);
+        if ($lookup->error !== null) {
+            return [false, "{$lookup->error}."];
+        }
+        $values = self::values($filled, $code, $lookup);
+        $error = $this->records->save($record, [$event => $values]);
+        if ($error !== null) {
+            return [false, "REDCap did not save it: $error"];
+        }
+        $blank = array_keys($values, '', true);
+        return [true, $blank === []
+            ? null
+            : 'the terminology server supplied nothing for ' . implode(', ', $blank) . '.'];
     }
 
     /**
@@ -130,8 +141,8 @@ final class Backfill
      */
     private static function code($codedValue): ?string
     {
-        return is_string($codedValue)
-            && preg_match('~^([0-9]{6,18})\|http://snomed\.info/sct$~D', $codedValue, $match) === 1 ? $match[1] : null;
+        $pattern = '~^([0-9]{6,18})\|' . preg_quote(FhirClient::SYSTEM, '~') . '$~D';
+        return is_string($codedValue) && preg_match($pattern, $codedValue, $match) === 1 ? $match[1] : null;
     }
 
     /**

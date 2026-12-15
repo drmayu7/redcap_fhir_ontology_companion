@@ -9,7 +9,7 @@ namespace DrMayu7\FhirOntologyCompanion;
  */
 final class FhirClient
 {
-    private const SYSTEM = 'http://snomed.info/sct';
+    public const SYSTEM = 'http://snomed.info/sct';
     private const FSN_TYPE = '900000000000003001';
 
     private string $address;

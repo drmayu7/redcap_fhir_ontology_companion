@@ -46,6 +46,9 @@ final class FakeRedcap
     /** @var array<string, string|Throwable> what REDCap::saveData() answers for a record it won't save */
     private array $refusedRecords = [];
 
+    /** @var array<string, string> the error REDCap::saveData() returns for a field it won't save */
+    private array $refusedFields = [];
+
     private AbstractExternalModule $module;
     private ?int $projectContext = null;
     private bool $userHasDesignRights = false;
@@ -219,6 +222,12 @@ final class FakeRedcap
         $this->repeats[$projectId][$record][$form][$instance] = $values;
     }
 
+    /** Makes saveData return an error for any call that writes to this field. */
+    public function refuseField(string $field, string $error): void
+    {
+        $this->refusedFields[$field] = $error;
+    }
+
     /** @param string|Throwable $answer an error for saveData to return, or what it throws */
     public function refuseToSave(string $record, $answer): void
     {
@@ -251,37 +260,38 @@ final class FakeRedcap
      * REDCap::saveData(). One bad value rejects the whole call.
      *
      * @param array<string, mixed> $parameters
-     * @return array{errors: list<string>, item_count: int}
+     * @return array{errors: list<string>}
      */
     public function saveData(array $parameters): array
     {
         $this->saves[] = $parameters;
         $projectId = $parameters['project_id'];
         $records = $this->records[$projectId];
-        $count = 0;
         foreach ($parameters['data'] as $record => $events) {
             $refused = $this->refusedRecords[$record] ?? null;
             if ($refused instanceof Throwable) {
                 throw $refused;
             }
             if ($refused !== null) {
-                return ['errors' => [$refused], 'item_count' => 0];
+                return ['errors' => [$refused]];
             }
             if (array_keys($events) !== [self::EVENT_ID]) {
                 throw new LogicException('The fake saves only its one event, and no repeats.');
             }
             foreach ($events[self::EVENT_ID] as $field => $value) {
                 if (!isset($this->fields[$projectId][$field])) {
-                    return ['errors' => ["The field $field doesn't exist."], 'item_count' => 0];
+                    return ['errors' => ["The field $field doesn't exist."]];
+                }
+                if (isset($this->refusedFields[$field])) {
+                    return ['errors' => [$this->refusedFields[$field]]];
                 }
                 if ($value !== '' || $parameters['overwriteBehavior'] === 'overwrite') {
                     $records[$record][$field] = $value;
-                    $count++;
                 }
             }
         }
         $this->records[$projectId] = $records;
-        return ['errors' => [], 'item_count' => $count];
+        return ['errors' => []];
     }
 
     /** @return list<array<string, mixed>> the parameters of every REDCap::saveData() call */

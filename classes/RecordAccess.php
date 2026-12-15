@@ -28,7 +28,7 @@ final class RecordAccess
     }
 
     /**
-     * Saves one record in its own call, because one bad value makes REDCap reject the whole call.
+     * Saves values of one record.
      *
      * @param array<int, array<string, string>> $events values by event and field; a blank clears the field
      * @return string|null why REDCap didn't save it

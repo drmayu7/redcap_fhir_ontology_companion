@@ -31,7 +31,7 @@ $report = ($_POST['action'] ?? '') === 'fill-missing' ? $module->fillMissing() :
 <?php if ($report !== null) : ?>
     <p><b>Rows filled: <?= $report['filled'] ?>. Already filled: <?= $report['alreadyFilled'] ?>.</b></p>
     <?php if ($report['problems'] !== []) : ?>
-        <p>Not filled:</p>
+        <p>Not filled, or only partly:</p>
         <ul id="not-filled">
             <?php foreach ($report['problems'] as $problem) : ?>
                 <li><?= $show($problem) ?></li>
