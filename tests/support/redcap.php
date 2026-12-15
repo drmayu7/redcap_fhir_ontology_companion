@@ -19,4 +19,31 @@ final class REDCap
         }
         return FakeRedcap::current()->dataDictionary($projectId);
     }
+
+    /**
+     * @param list<string>|null $records
+     * @param list<string> $fields
+     * @return array<string, array<int|string, mixed>>
+     */
+    public static function getData(int $projectId, string $format, ?array $records, array $fields): array
+    {
+        if ($format !== 'array' || $records !== null) {
+            throw new LogicException('The fake only gives every record, in the format array.');
+        }
+        return FakeRedcap::current()->data($projectId, $fields);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     * @return array<string, mixed>
+     */
+    public static function saveData(array $parameters): array
+    {
+        if (array_keys($parameters) !== ['project_id', 'dataFormat', 'data', 'overwriteBehavior']
+            || $parameters['dataFormat'] !== 'array'
+        ) {
+            throw new LogicException("The fake doesn't know these saveData parameters.");
+        }
+        return FakeRedcap::current()->saveData($parameters);
+    }
 }

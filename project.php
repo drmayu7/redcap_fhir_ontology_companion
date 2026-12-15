@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The module's project page. REDCap provides $module and its own header and footer.
+ * The module's project page. REDCap provides $module, its header and footer, and the form's CSRF token.
  *
  * @var \DrMayu7\FhirOntologyCompanion\FhirOntologyCompanion $module
  */
@@ -15,11 +15,12 @@ if (!$module->getUser()->hasDesignRights()) {
 
 $show = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE);
 $sources = $module->taggedSourceFields();
+$report = ($_POST['action'] ?? '') === 'fill-missing' ? $module->fillMissing() : null;
 ?>
 <h4>FHIR Ontology Companion</h4>
 <p style="max-width: 1000px">
     The fields that this module's action tags link to each Source field. A problem turns off only the Source field it is
-    listed under. A warning turns off nothing. This version checks the setup but doesn't fill any fields yet.
+    listed under. A warning turns off nothing.
 </p>
 <?php if ($sources === []) : ?>
     <p>No field in this project has one of these tags: <code>@SCT-TERM-OF</code>, <code>@SCT-TERM-TYPE</code>,
@@ -27,6 +28,21 @@ $sources = $module->taggedSourceFields();
         explains them.</p>
     <?php return ?>
 <?php endif ?>
+<?php if ($report !== null) : ?>
+    <p><b>Rows filled: <?= $report['filled'] ?>. Already filled: <?= $report['alreadyFilled'] ?>.</b></p>
+    <?php if ($report['problems'] !== []) : ?>
+        <p>Not filled, or only partly:</p>
+        <ul id="not-filled">
+            <?php foreach ($report['problems'] as $problem) : ?>
+                <li><?= $show($problem) ?></li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+<?php endif ?>
+<form method="post">
+    <p style="max-width: 1000px">This version doesn't check locks: it also fills locked forms and records.</p>
+    <p><button type="submit" name="action" value="fill-missing" class="btn btn-primary btn-sm">Fill missing</button></p>
+</form>
 <table class="table table-bordered" style="max-width: 1000px">
     <thead>
         <tr>

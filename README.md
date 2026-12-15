@@ -3,8 +3,8 @@
 A REDCap External Module, in development, that adds features to sites using the
 [FHIR Ontology Provider](https://github.com/aehrc/redcap_fhir_ontology_provider) module.
 
-**Status:** not ready to use. The module can be enabled, takes the site's terminology server settings and checks a
-project's action tags, but doesn't fill any fields yet.
+**Status:** not ready to use. The module checks a project's action tags and can fill missing terms from its project
+page, but it doesn't check locks yet, so it can change locked records. It hasn't been tried on a real REDCap.
 
 ## Why a separate module
 
@@ -45,6 +45,14 @@ All of them must be on the same instrument as the Source field. Values need sing
 
 **FHIR Ontology Companion** in the project's left-hand menu lists the linked fields and any setup mistakes. It needs
 Project Design and Setup rights.
+
+**Fill missing** on that page looks up each row whose Version field doesn't already record the row's code, then fills
+all its fields together. So far it:
+
+- reads only codes stored as `code|http://snomed.info/sct`, the provider's default
+- uses only terminology servers that need no sign-in
+- skips records that have repeating forms or events
+- does all its work in one page load, so try it on small projects first
 
 ## Contributing
 

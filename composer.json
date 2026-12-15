@@ -4,10 +4,10 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": ">=8.0"
+        "php": ">=8.0",
+        "ext-curl": "*"
     },
     "require-dev": {
-        "ext-curl": "*",
         "phpunit/phpunit": "^9.6"
     },
     "autoload-dev": {

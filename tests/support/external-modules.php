@@ -21,6 +21,15 @@ abstract class AbstractExternalModule
         return FakeRedcap::current()->projectContext();
     }
 
+    /**
+     * @param string $key
+     * @return mixed null if no value is set
+     */
+    public function getSystemSetting($key)
+    {
+        return FakeRedcap::current()->systemSettings()[$key] ?? null;
+    }
+
     /** @return User the signed-in user */
     public function getUser()
     {

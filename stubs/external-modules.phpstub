@@ -12,6 +12,12 @@ namespace ExternalModules {
         /** @return int|string|null */
         public function getProjectId() {}
 
+        /**
+         * @param string $key
+         * @return mixed
+         */
+        public function getSystemSetting($key) {}
+
         /** @return User */
         public function getUser() {}
 
