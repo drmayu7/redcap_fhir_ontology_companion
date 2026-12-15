@@ -6,19 +6,21 @@ Research date: 2026-12-15. Purpose: turn a stored SNOMED CT concept id into its 
 
 **Markers.** *Confirmed* = read in a primary source or seen in a live response. *Likely* = inferred from source, not run. *Unknown* = not determined.
 
+**Update, 2026-12-15: live check.** Section 3's batch request was later tried on a Snowstorm 12.0.1 server behind a caching proxy. The proxy refused it. See [Live check](#live-check-of-the-batch-request). The first release therefore uses single `$lookup` requests ([ADR-0007](../adr/0007-fhir-only.md)).
+
 ## Summary
 
 | # | Question | Short answer |
 |---|---|---|
 | 1 | Native Snowstorm API | Stable shape from 7 to 12. 10,000 ids per request, default page 50. Unknown ids are silently omitted. The base path and exposure vary by deployment. |
 | 2 | FHIR `$lookup` | Gives PT, FSN, status and edition URI on all three servers. `display` is the PT only if the language is asked for correctly. |
-| 3 | Batching over FHIR | **Yes: POST `ValueSet/$expand` with an inline concept list.** Bundle batch is not portable. |
+| 3 | Batching over FHIR | Servers support POST `ValueSet/$expand` with an inline concept list, **but a proxy in front of the server can refuse it**, as in the live check. Bundle batch is not portable. |
 | 4 | Editions and versions | `GET CodeSystem?url=http://snomed.info/sct` works on all three. |
 | 5 | Term facts | **The term limit rose from 255 to 4,096 characters in July 2026.** No pipe is allowed. Semicolons do occur. A concept can have several active FSNs. |
 | 6 | Licensing | Storing terms in records fits the affiliate licence. Publishing responses in an MIT repository is not clearly covered, so use synthetic fixtures. |
 | 7 | Is one `$lookup` enough? | Yes for FSN, PT, status and version. Attributes need `normalForm` parsing. |
 
-**Design conclusion.** FHIR alone is sufficient for FSN and PT, including a backfill of thousands of codes. Native mode does not earn its place in a first release. Its one real advantage is fetching relationships for many concepts in one call on full Snowstorm, which only matters for a large attribute backfill.
+**Design conclusion.** FHIR alone is sufficient for FSN and PT, including a backfill of thousands of codes, which the first release does with single `$lookup` requests. Native mode does not earn its place in a first release. Its one real advantage is fetching relationships for many concepts in one call on full Snowstorm, which only matters for a large attribute backfill.
 
 ## 1. Snowstorm native API
 
@@ -120,7 +122,7 @@ Pin the edition (`version=http://snomed.info/sct/{module}`) where the site uses 
 
 ## 3. Batching over FHIR
 
-### `ValueSet/$expand` with an inline ValueSet: use this
+### `ValueSet/$expand` with an inline ValueSet
 
 ```json
 {"resourceType": "Parameters", "parameter": [
@@ -157,6 +159,26 @@ Details that matter:
 - MAINT-3122 (12.0.0) fixed `activeOnly` for code systems supplied inside the request. The stored SNOMED path was not affected.
 
 **GET alternative, seen working on Ontoserver.** `GET ValueSet/$expand?url=http://snomed.info/sct?fhir_vs=ecl/22298006 OR 233604007 OR 194848007&includeDesignations=true&activeOnly=false` returned all three concepts, including the inactive one, with FSNs. URL length limits the batch size.
+
+### Live check of the batch request
+
+Tried on 2026-12-15 against one Snowstorm 12.0.1 server behind a caching proxy. Replies were not kept in this repository. **Confirmed** for that server only.
+
+| Request | Result |
+|---|---|
+| POST `$expand`, inline list, 200 codes and 1 code | HTTP 501 from the proxy, which accepts only GET on `$expand`. Snowstorm never saw the request, so its own support remains untested |
+| GET `$expand` with an ECL list, 50 codes | Worked in 1.1 seconds, with one FSN for each code |
+| The same with 100 and about 200 codes | HTTP 403 from the front-end server. URL length is the likely cause (the 50-code path was 1,427 characters and the 100-code path 2,727), but this was not confirmed |
+| The same with one unknown or extension code | HTTP 400: the whole expression is rejected as invalid ECL |
+| The same with an inactive code and `activeOnly=false` | The inactive code was left out without an error |
+| `$lookup` by GET, active and inactive codes | Worked, usually in 0.1 to 0.25 seconds, with the FSN and full version URI |
+| `$lookup` by GET, unknown and extension codes, with the International Edition named | HTTP 404 with issue code `not-found` |
+| `$lookup` by POST | Worked |
+| GET `$expand` with a release the server doesn't have | HTTP 404 with issue code `not-found` |
+
+The inactive result differs from the Ontoserver GET result above, so the GET form is not portable either. The expansion reported its release in the `used-codesystem` parameter. US and GB terms were not compared.
+
+Servers can list releases dated in the future. Which one they use when a request names only the edition was not tested.
 
 ### Bundle batch at the base URL: not portable
 
@@ -282,11 +304,12 @@ A FHIR-only design can therefore serve a later attributes release without changi
 - How commonly secured sites expose the native Snowstorm API.
 - Ontoserver limits for `$expand` and batch bundles, and its handling of unknown codes in an inline list.
 - Whether any FSN contains a semicolon.
-- Real response times for 200-code expansions on each server.
+- Whether servers without such a proxy handle 200-code expansions well, and how fast.
+- Which release a server uses for an edition that has future-dated releases.
 - The actual HTTP status Lite returns for an unknown code.
 - Whether SNOMED International would accept small excerpts as public test fixtures.
 
-**Check before building:** run the inline `$expand` request above, with an inactive code, an unknown code and an extension code, against each server type to be supported.
+**Before adding batching in a later release:** run the inline `$expand` request above, with an inactive code, an unknown code and an extension code, against each server type to be supported.
 
 [mini]: https://github.com/IHTSDO/snowstorm/blob/12.0.1/src/main/java/org/snomed/snowstorm/core/data/domain/ConceptMini.java
 [cl]: https://github.com/IHTSDO/snowstorm/blob/12.0.1/CHANGELOG.md
