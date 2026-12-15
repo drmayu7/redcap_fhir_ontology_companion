@@ -63,7 +63,7 @@ class BehaviourProbe extends AbstractExternalModule
     /**
      * Carries out a form sent from the project page.
      *
-     * @param array<string, mixed> $post
+     * @param array<mixed> $post
      * @return string|null what to tell the tester
      */
     public function handlePagePost(array $post): ?string
@@ -85,6 +85,15 @@ class BehaviourProbe extends AbstractExternalModule
         }
         if ($form === '') {
             return 'This project has no field with that name.';
+        }
+        if ($value('what') === 'dictionary') {
+            $this->addToLog('Data dictionary read', [
+                'field' => $value('field'),
+                'entry' => self::attempt(
+                    fn () => \REDCap::getDataDictionary($projectId, 'array')[$value('field')] ?? 'not listed'
+                ),
+            ]);
+            return 'Done. The answer is the first entry in the log.';
         }
         $target = [
             'project' => $projectId,

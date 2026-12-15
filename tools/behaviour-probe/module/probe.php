@@ -35,6 +35,7 @@ $show = static fn ($text): string => htmlspecialchars((string) $text, ENT_QUOTES
     <p><label>What to do<br>
         <select name="what">
             <option value="read">Only read the value and the locks</option>
+            <option value="dictionary">Only show how the data dictionary lists the field</option>
             <option value="text">Write short text, once in each overwrite mode</option>
             <option value="blank">Write a blank, once in each overwrite mode</option>
             <option value="long">Write 4,096 characters, once in each overwrite mode</option>

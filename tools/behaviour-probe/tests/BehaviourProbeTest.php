@@ -211,6 +211,20 @@ final class BehaviourProbeTest extends TestCase
         self::assertSame([], $this->redcap->saves);
     }
 
+    public function testShowsHowTheDataDictionaryListsAFieldWithoutNeedingARecord(): void
+    {
+        $entry = ['form_name' => 'plain', 'select_choices_or_calculations' => 'FHIR:http://example.org/vs'];
+        $this->redcap->dataDictionary = ['plain_written' => $entry, 'plain_typed' => ['form_name' => 'plain']];
+
+        $this->redcap->openPage(['what' => 'dictionary', 'record' => '', 'event' => ''] + self::WRITE);
+
+        self::assertSame(
+            ['field' => 'plain_written', 'entry' => $entry],
+            $this->redcap->logged('Data dictionary read')[0]
+        );
+        self::assertSame([], $this->redcap->saves);
+    }
+
     public function testWritesOnceFromTheCronWhenAsked(): void
     {
         $this->redcap->data['7'][41] = ['plain_written' => 'old'];

@@ -64,6 +64,9 @@ composer install
 composer scan
 ```
 
+With an older PHP, use `composer install --ignore-platform-reqs` and `composer scan:docker`, which runs the same scan in
+Docker.
+
 `tools/behaviour-probe` is a throwaway module that records how REDCap behaves. It is unsafe outside a test REDCap and is
 left out of release packages. [Its instructions](tools/behaviour-probe/module/README.md) say how to run it.
 

@@ -5,6 +5,7 @@
 /.release-please-manifest.json  export-ignore
 /release-please-config.json     export-ignore
 /CLAUDE.md                      export-ignore
+/CODING_STANDARDS.md            export-ignore
 /docs/agents                    export-ignore
 /composer.json                  export-ignore
 /composer.lock                  export-ignore

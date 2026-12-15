@@ -40,6 +40,8 @@ namespace {
         public array $settings = [];
         /** @var array<string, array<mixed>> in the format of REDCap::getData(..., 'array') */
         public array $data = [];
+        /** @var array<string, array<string, string>> */
+        public array $dataDictionary = [];
         /** @var list<array<string, mixed>> every saveData call */
         public array $saves = [];
         /** @var list<array{event_id: int, form_name: string, instance: int}> */
@@ -121,6 +123,12 @@ namespace {
         public static function getData($projectId, $format, $records, $fields, $events)
         {
             return array_intersect_key(FakeSite::$current->data, array_flip($records));
+        }
+
+        /** The order of the arguments is from the calls cited in docs/research/redcap-platform.md, section 12. */
+        public static function getDataDictionary(int $projectId, string $format): array
+        {
+            return FakeSite::$current->dataDictionary;
         }
 
         /** @param array<string, mixed> $parameters */
