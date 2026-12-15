@@ -4,6 +4,10 @@ namespace DrMayu7\FhirOntologyCompanion;
 
 use ExternalModules\AbstractExternalModule;
 
+require_once __DIR__ . '/classes/Backfill.php';
+require_once __DIR__ . '/classes/FhirClient.php';
+require_once __DIR__ . '/classes/Lookup.php';
+require_once __DIR__ . '/classes/RecordAccess.php';
 require_once __DIR__ . '/classes/TagReader.php';
 
 class FhirOntologyCompanion extends AbstractExternalModule
@@ -19,7 +23,12 @@ class FhirOntologyCompanion extends AbstractExternalModule
         if ($this->getProjectId() !== null) {
             return null;
         }
+        return self::siteSettingsError($settings);
+    }
 
+    /** @param array<string, mixed> $settings */
+    private static function siteSettingsError(array $settings): ?string
+    {
         $value = static fn (string $key): string => (string) ($settings[$key] ?? '');
         $errors = [];
 
@@ -57,6 +66,35 @@ class FhirOntologyCompanion extends AbstractExternalModule
     public function taggedSourceFields(): array
     {
         return TagReader::read((array) \REDCap::getDataDictionary((int) $this->getProjectId(), 'array'));
+    }
+
+    /**
+     * Fills the current project's missing terms.
+     *
+     * @return array{filled: int, alreadyFilled: int, problems: list<string>} counts of rows, and what wasn't filled
+     */
+    public function fillMissing(): array
+    {
+        $settings = [];
+        foreach (['server-address', 'timeout', 'edition', 'release', 'dialect'] as $key) {
+            $settings[$key] = (string) $this->getSystemSetting($key);
+        }
+        if (self::siteSettingsError($settings) !== null) {
+            return ['filled' => 0, 'alreadyFilled' => 0, 'problems' => [
+                "The module's site settings are incomplete or wrong. Ask a REDCap administrator to check them.",
+            ]];
+        }
+
+        $server = new FhirClient(
+            $settings['server-address'],
+            // REDCap doesn't reliably apply the default in config.json.
+            (int) ($settings['timeout'] ?: 3),
+            $settings['edition'],
+            $settings['release'],
+            $settings['dialect']
+        );
+        $records = new RecordAccess((int) $this->getProjectId());
+        return (new Backfill($records, $server))->run($this->taggedSourceFields());
     }
 
     private static function isServerAddress(string $address): bool

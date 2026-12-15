@@ -272,7 +272,9 @@ Its documentation is only inside a REDCap install, so the argument orders below 
 |---|---|
 | `getDataDictionary($projectId, 'array')`, which returns fields keyed by name | [API Sync][as-dict], [Cross-Project Piping][cpp-dict] |
 | `getData($projectId, $format, $records, $fields, $events)` | [API Sync][as-get], which passes an empty fifth argument. That it means events is our reading |
+| The `array` format of `getData`: `[record][event_id][field]`, with repeats under `[record]['repeat_instances']` | [Cross-Project Piping][cpp-array] |
 | `saveData(['project_id' => ..., 'dataFormat' => ..., 'data' => ..., 'overwriteBehavior' => ...])` | [API Sync][as-save] |
+| `saveData` returns an array whose `errors` is a list of texts, empty if all was saved | [API Sync][as-save] |
 
 ## Open questions
 
@@ -320,6 +322,7 @@ Its documentation is only inside a REDCap install, so the argument orders below 
 [as-get]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L402-L408
 [as-save]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L1130-L1138
 [cpp-dict]: https://github.com/vanderbilt-redcap/cross-project-piping-module/blob/6ab45054149791b439d43f6883c2d99591c0c212/CrossprojectpipingExternalModule.php#L412
+[cpp-array]: https://github.com/vanderbilt-redcap/cross-project-piping-module/blob/6ab45054149791b439d43f6883c2d99591c0c212/CrossprojectpipingExternalModule.php#L1056-L1080
 [as-lock]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L1398-L1415
 [ai]: https://github.com/vanderbilt-redcap/advanced_import/blob/1b9ec2eb190b341dfff035af9f6b3eecc9f14416/app/Helpers/ColumnarDatabase.php#L8-L20
 [arg]: https://github.com/vanderbilt-redcap/auto-record-generation/blob/4a0166682ffc8dcf09777bd5e9c20175d3a48e04/AutoRecordGenerationExternalModule.php#L221-L247

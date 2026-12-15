@@ -9,9 +9,9 @@ namespace DrMayu7\FhirOntologyCompanion;
  */
 final class TagReader
 {
-    private const TERM_OF = '@SCT-TERM-OF';
-    private const SEMTAG_OF = '@SCT-SEMTAG-OF';
-    private const VERSION_OF = '@SCT-VERSION-OF';
+    public const TERM_OF = '@SCT-TERM-OF';
+    public const SEMTAG_OF = '@SCT-SEMTAG-OF';
+    public const VERSION_OF = '@SCT-VERSION-OF';
     private const TERM_TYPE = '@SCT-TERM-TYPE';
 
     /** What each tag that names a Source field makes of the field it is on. */
