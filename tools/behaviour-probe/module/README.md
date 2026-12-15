@@ -53,12 +53,14 @@ browser's reload button, which would repeat your last write.
 | Entry | Meaning |
 |---|---|
 | **Save hook called** | REDCap told the module that something was saved. It lists every argument with its type. `null` is REDCap's empty value, `string ""` is an empty text, and `not passed` means the argument was missing. |
-| **Write finished** | The module wrote a value. It shows the value before, the value sent, what REDCap returned (including `errors`) and the value afterwards. |
+| **Write finished** | The module wrote a value. It shows the value before, the value sent, what REDCap returned (including `errors` and `item_count`), the value afterwards, and the locks before and after. |
 | **Value read** | The answer to "Only read the value and the locks". |
 | **Write refused** | The project isn't in Development status. |
 
 If a "Write finished" entry shows `exception`, REDCap stopped the write with an error. Note the words of the error, but
 leave out anything about your site.
+
+To find a write on REDCap's **Logging** page, look for the text in `value sent`, such as `probe 1a2b3c4d`.
 
 **Before each numbered step below, click "Clear the log"**, so that everything in the log belongs to that step.
 
@@ -67,11 +69,13 @@ leave out anything about your site.
 For every step, copy the arguments into the results. Then look for a second **Save hook called** entry that says
 `during this module's own write: true`. If there is one, the module's own write made the hook run again.
 
-1. **Form that doesn't repeat.** Add a record with the ID `1`. On `plain` in `Baseline`, type in the first field and
+1. **Form that doesn't repeat.** Add a record with the ID `1`. On `plain` in `Baseline`, type in `plain_typed` and
    save. Open the form again to check that `plain_written` was filled.
 2. **Repeating form.** In record `1`, save two instances of `repeating`. Check that each has its own `rep_written`.
 3. **Repeating event.** In record `1`, save `visit` in `Visit`. Add a second instance of the event on the record's home
-   page and save `visit` there. Check that each has its own `visit_written`.
+   page and save `visit` there. Check that each has its own `visit_written`. `written to` should say
+   `row 2 of a repeating event`. If it says anything else, the module didn't recognise the repeating event: note what
+   `written to` and `getRepeatingForms for this event` say, and carry on.
 4. **Survey.** In record `1`, save `survey_form` once as a normal form, then clear the log. From **Survey options** on
    that form, open the survey, then copy the survey's web address into a **private browser window** so that you aren't
    signed in there. Fill in page one, go to page two, and look at the log **before** you submit. Then submit and look
@@ -91,7 +95,8 @@ The question is whether **Save hook called** appears at all.
    ```
 
 2. **Data Import Tool.** Upload `test-import.csv` from this folder and confirm the import.
-3. **Mobile app, if available.** Set the project up in the app, add a record with the `plain` form filled in, and send it
+3. **Mobile app, if available.** If your REDCap asks for it, turn the mobile app on in Project Setup. Set the project up in
+   the app, add a record with the `plain` form filled in, and send it
    back to REDCap.
 
 After each one, check that the new record exists. If it doesn't, the import failed and the step says nothing about
@@ -107,13 +112,14 @@ newest first, so `overwrite` is on top.
 1. **Not locked, for comparison.** On the probe page enter record `1`, the event ID, instance `1` and field
    `plain_written`. Choose **Write short text** and **Now**. Both writes should succeed. If they don't, fix that first.
 2. **Locked form.** Open `plain` in record `1`, tick the lock box at the bottom and save. Clear the log, then repeat the
-   write from step 1. Check that `locks before` lists the form. Note the errors and the value afterwards for each mode.
-   Open the form and check that it is still locked.
+   write from step 1. Check that `locks before` lists the form. For each mode, note the errors, the `item_count`, the
+   value afterwards, and whether `locks after` still lists the form.
 3. **Locked record.** Unlock the form. On the record's home page, choose the action that locks the **entire record**.
    Clear the log and repeat the write. `locks before` should now have an entry under `whole record`. Unlock the record
    when you are done.
-4. **Saving and locking in one step.** Add a record with the ID `2`. On `plain`, type in the first field, tick the lock
-   box **before the first save**, and save once. In **Save hook called**, is the form listed under `locks`? In **Write
+4. **Saving and locking in one step.** Add a record with the ID `2`. On `plain`, type in `plain_typed`, tick the lock
+   box **before the first save**, and save once. If a new record has no lock box, save first, clear the log, change
+   `plain_typed`, tick the box and save; say so in the results. In **Save hook called**, is the form listed under `locks`? In **Write
    finished**, was the value stored? Then, on the probe page, choose **Only read the value and the locks** for record
    `2` and field `plain_written`.
 
@@ -130,10 +136,11 @@ Record `1` must be unlocked.
    new **Write finished** entry for that field too.
 3. **Long term in a text field.** In the module's configuration, remove all the chosen fields, so that saving a form only
    logs. Then write 4,096 characters to `plain_written`, now. `value after` should say
-   `string of 4096 characters`. Open `plain`, type something in the first field and save. Choose **Only read the value
+   `string of 4096 characters`. Open `plain`, type something in `plain_typed` and save. Choose **Only read the value
    and the locks** to check that it still has 4,096 characters.
 4. **Long term in a notes field.** Do the same with `plain_notes`.
-5. **Clearing a value.** Write a blank to `plain_written`, now. Which mode cleared it?
+5. **Clearing a value.** Write a blank to `plain_written`, now. Compare `value before` and `value after` in each entry. Which
+   mode cleared it?
 
 ## When you finish
 

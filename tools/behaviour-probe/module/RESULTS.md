@@ -29,6 +29,7 @@ Type of each argument. For `survey_hash` and `response_id`, give only the type, 
 | How many **Save hook called** entries per save, not counting the module's own writes? | | | | |
 | Did the module's own write run the hook again? | | | | |
 | Was the written value stored in the right row? | | | | |
+| `written to` | | | | |
 | `getRepeatingForms for this event` | | | | |
 | `on a survey page` | | | | |
 
@@ -46,20 +47,21 @@ Type of each argument. For `survey_hash` and `response_id`, give only the type, 
 
 ## C. Locked data
 
-| Target | Mode | `errors` returned | Is the value after what was sent? | Still locked afterwards? |
-|---|---|---|---|---|
-| 1. Not locked | normal | | | (not locked) |
-| 1. Not locked | overwrite | | | (not locked) |
-| 2. Locked form | normal | | | |
-| 2. Locked form | overwrite | | | |
-| 3. Locked record | normal | | | |
-| 3. Locked record | overwrite | | | |
+| Target | Mode | `errors` and `warnings` returned | `item_count` | Is the value after what was sent? | Still locked afterwards? |
+|---|---|---|---|---|---|
+| 1. Not locked | normal | | | | (not locked) |
+| 1. Not locked | overwrite | | | | (not locked) |
+| 2. Locked form | normal | | | | |
+| 2. Locked form | overwrite | | | | |
+| 3. Locked record | normal | | | | |
+| 3. Locked record | overwrite | | | | |
 
 | Question | Answer |
 |---|---|
 | 2. Did `locks before` list the locked form? | |
 | 3. Did `locks before` list the locked record? Under `whole record`, `forms` or both? | |
 | 4. Saving and locking in one step: was the form listed under `locks` when the hook ran? | |
+| 4. Was the form locked on its first save, or on a later one? | |
 | 4. Was the module's write from inside the hook stored? Any errors? | |
 | 4. Was the form listed under `locks` when read afterwards? | |
 

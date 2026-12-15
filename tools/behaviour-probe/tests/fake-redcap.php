@@ -53,7 +53,8 @@ namespace {
         {
             self::$current = $this;
             $directory = __DIR__ . '/../module';
-            $this->config = json_decode((string) file_get_contents("$directory/config.json"), true, 512, JSON_THROW_ON_ERROR);
+            $config = (string) file_get_contents("$directory/config.json");
+            $this->config = json_decode($config, true, 512, JSON_THROW_ON_ERROR);
             require_once "$directory/BehaviourProbe.php";
             $class = $this->config['namespace'] . '\BehaviourProbe';
             $this->module = new $class();
@@ -142,7 +143,8 @@ namespace {
             }
             $site->data = array_replace_recursive($site->data, self::withoutNulls($data));
             if ($site->savingDataRunsTheHook) {
-                $site->callSaveHook($parameters['project_id'], (string) array_key_first($data), 'plain', 41, null, null, null, 1);
+                $record = (string) array_key_first($data);
+                $site->callSaveHook($parameters['project_id'], $record, 'plain', 41, null, null, null, 1);
             }
             return ['errors' => [], 'item_count' => 1];
         }

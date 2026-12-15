@@ -98,7 +98,7 @@ class BehaviourProbe extends AbstractExternalModule
             return 'This project has no record with that ID in that event.';
         }
 
-        if ($value('value') === 'read') {
+        if ($value('what') === 'read') {
             $this->addToLog('Value read', [
                 'field' => $target['field'],
                 'value' => self::describe($this->storedValue($target)),
@@ -107,10 +107,10 @@ class BehaviourProbe extends AbstractExternalModule
             return 'Done. The answer is the first entry in the log.';
         }
         if ($value('when') === 'cron') {
-            $this->setProjectSetting('queued-write', json_encode([$target, $value('value')]), $projectId);
+            $this->setProjectSetting('queued-write', json_encode([$target, $value('what')]), $projectId);
             return 'The cron will write within a few minutes. Open this page again to see the result.';
         }
-        $this->writeInEachMode('project page', $target, $value('value'));
+        $this->writeInEachMode('project page', $target, $value('what'));
         return 'Done. The answers are the first entries in the log.';
     }
 
@@ -186,6 +186,7 @@ class BehaviourProbe extends AbstractExternalModule
             $after = $this->storedValue($target);
             $details['value after'] = self::describe($after);
             $details['value after is what was sent'] = (string) $after === $value;
+            $details['locks after'] = $this->locks($target['project'], $target['record']);
         } catch (Throwable $error) {
             $details['exception'] = get_class($error) . ': ' . $error->getMessage();
         } finally {

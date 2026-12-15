@@ -134,7 +134,7 @@ final class BehaviourProbeTest extends TestCase
 
     private const WRITE = [
         'action' => 'write', 'record' => '7', 'event' => '41', 'instance' => '1',
-        'field' => 'plain_written', 'value' => 'text', 'when' => 'now',
+        'field' => 'plain_written', 'what' => 'text', 'when' => 'now',
     ];
 
     /**
@@ -156,6 +156,7 @@ final class BehaviourProbeTest extends TestCase
         self::assertSame(['normal', 'overwrite'], array_column($writes, 'overwrite mode'));
         foreach ($writes as $write) {
             self::assertSame('plain', $write['locks before']['forms'][0]['form_name']);
+            self::assertSame('plain', $write['locks after']['forms'][0]['form_name']);
             self::assertSame($errors, $write['saveData returned']['errors']);
             self::assertSame($stored, $write['value after is what was sent']);
         }
@@ -176,7 +177,7 @@ final class BehaviourProbeTest extends TestCase
     {
         $this->redcap->data['7'][41] = ['plain_written' => 'old'];
 
-        $this->redcap->openPage(['value' => 'blank'] + self::WRITE);
+        $this->redcap->openPage(['what' => 'blank'] + self::WRITE);
 
         self::assertSame(
             ['string "old"', 'string ""'],
@@ -188,7 +189,7 @@ final class BehaviourProbeTest extends TestCase
     {
         $this->redcap->data['7'][41] = ['plain_written' => 'old'];
 
-        $this->redcap->openPage(['value' => 'long'] + self::WRITE);
+        $this->redcap->openPage(['what' => 'long'] + self::WRITE);
 
         self::assertSame(4096, mb_strlen($this->redcap->data['7'][41]['plain_written']));
         self::assertStringStartsWith(
@@ -202,7 +203,7 @@ final class BehaviourProbeTest extends TestCase
         $this->redcap->data['7'][41] = ['plain_written' => 'old'];
         $this->redcap->recordLocks = [['arm_id' => 3]];
 
-        $this->redcap->openPage(['value' => 'read'] + self::WRITE);
+        $this->redcap->openPage(['what' => 'read'] + self::WRITE);
 
         $read = $this->redcap->logged('Value read')[0];
         self::assertSame('string "old"', $read['value']);

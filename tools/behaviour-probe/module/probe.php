@@ -33,7 +33,7 @@ $show = static fn ($text): string => htmlspecialchars((string) $text, ENT_QUOTES
         <input name="instance" type="number" min="1" value="1" required></label></p>
     <p><label>Field name<br><input name="field" required></label></p>
     <p><label>What to do<br>
-        <select name="value">
+        <select name="what">
             <option value="read">Only read the value and the locks</option>
             <option value="text">Write short text, once in each overwrite mode</option>
             <option value="blank">Write a blank, once in each overwrite mode</option>
