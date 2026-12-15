@@ -1,0 +1,13 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,plain,,text,Record ID,,,,,,,,,,,,,
+plain_typed,plain,,text,Type anything here,,,,,,,,,,,,,
+plain_written,plain,,text,The module writes here,,,,,,,,,,,,,
+plain_readonly,plain,,text,The module writes here (read-only),,,,,,,,,,,,,@READONLY
+plain_notes,plain,,notes,The module writes here (notes),,,,,,,,,,,,,
+survey_typed,survey_form,,text,Type anything here,,,,,,,,,,,,,
+survey_written,survey_form,,text,The module writes here,,,,,,,,,,,,,
+survey_typed_2,survey_form,Page two,text,Type anything here too,,,,,,,,,,,,,
+rep_typed,repeating,,text,Type anything here,,,,,,,,,,,,,
+rep_written,repeating,,text,The module writes here,,,,,,,,,,,,,
+visit_typed,visit,,text,Type anything here,,,,,,,,,,,,,
+visit_written,visit,,text,The module writes here,,,,,,,,,,,,,

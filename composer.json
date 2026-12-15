@@ -16,7 +16,10 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": [
+            "phpunit",
+            "phpunit -c tools/behaviour-probe/tests"
+        ]
     },
     "config": {
         "platform": {
