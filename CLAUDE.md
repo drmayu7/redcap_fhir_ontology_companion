@@ -10,7 +10,7 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 ### Platform research
 
-Before calling or faking a REDCap or terminology server API, read the matching section of `docs/research/redcap-platform.md` or `docs/research/terminology-servers.md`.
+Before calling or faking a REDCap or terminology server API, list the headings with `grep -n '^## ' docs/research/*.md` and read only the sections you need. Start with section 12 of `redcap-platform.md` for `REDCap` class calls, and section 2 of `terminology-servers.md` for `$lookup`.
 
 ### Review rules
 
