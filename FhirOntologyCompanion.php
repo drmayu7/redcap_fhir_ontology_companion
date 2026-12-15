@@ -44,13 +44,10 @@ class FhirOntologyCompanion extends AbstractExternalModule
 
     private static function isServerAddress(string $address): bool
     {
-        if (filter_var($address, FILTER_VALIDATE_URL) === false) {
-            return false;
-        }
-        $parts = parse_url($address);
-        return is_array($parts)
-            && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
-            && array_intersect_key($parts, ['user' => 1, 'pass' => 1, 'query' => 1, 'fragment' => 1]) === [];
+        // Not FILTER_VALIDATE_URL: it refuses host names with an underscore, which Docker networks often have.
+        return preg_match('~^https?://[^/?#@\\\\]+(/[^?#\\\\]*)?$~iD', $address) === 1
+            && preg_match('/[^!-~]/', $address) === 0
+            && is_string(parse_url($address, PHP_URL_HOST));
     }
 
     private static function isReleaseDate(string $release): bool

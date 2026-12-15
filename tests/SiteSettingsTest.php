@@ -52,6 +52,7 @@ final class SiteSettingsTest extends TestCase
             'optional settings never set' => [['timeout' => null, 'release' => null]],
             'US English' => [['dialect' => 'en-US']],
             'a server on the local network' => [['server-address' => 'http://snowstorm:8080/fhir/']],
+            'a host name with an underscore' => [['server-address' => 'http://snowstorm_lite:8080/fhir']],
         ];
     }
 
@@ -78,6 +79,9 @@ final class SiteSettingsTest extends TestCase
             'server address without http' => [['server-address' => 'terminology.example.org/fhir'], 'server address'],
             'server address of another kind' => [['server-address' => 'file:///etc/passwd'], 'server address'],
             'password in the server address' => [['server-address' => 'https://me:secret@example.org/fhir'], 'server address'],
+            'server address without a host' => [['server-address' => 'https:///fhir'], 'server address'],
+            'space after the server address' => [['server-address' => 'https://example.org/fhir '], 'server address'],
+            'backslash in the server address' => [['server-address' => 'https://example.org\\fhir'], 'server address'],
             'query in the server address' => [['server-address' => 'https://example.org/fhir?a=b'], 'server address'],
             'timeout of zero, which means no limit' => [['timeout' => '0'], 'Timeout'],
             'timeout in words' => [['timeout' => 'three'], 'Timeout'],
