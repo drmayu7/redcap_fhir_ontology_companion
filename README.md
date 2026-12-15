@@ -1,9 +1,10 @@
 # REDCap FHIR Ontology Companion
 
-A REDCap External Module, in planning, that adds features to sites using the
+A REDCap External Module, in development, that adds features to sites using the
 [FHIR Ontology Provider](https://github.com/aehrc/redcap_fhir_ontology_provider) module.
 
-**Status:** nothing to install yet. The design is still being worked out.
+**Status:** not ready to use. The module can be enabled and takes the site's terminology server settings, but doesn't
+fill any fields yet.
 
 ## Why a separate module
 
@@ -18,6 +19,37 @@ SNOMED CT release they came from. A daily backfill covers imported records and t
 stays the true record; the terms are a convenience copy.
 
 Filling SNOMED CT attributes, such as finding site, may follow in a later release.
+
+## Installing a development copy
+
+The module needs External Module framework 16 (REDCap 14.6.4 Standard or 15.0.9 LTS) and PHP 8.0 or later.
+
+1. Copy this folder into REDCap's `modules` folder as `fhir_ontology_companion_v0.0.0`. The part before `_v` must stay
+   as it is: REDCap uses it to identify the module.
+2. Enable **FHIR Ontology Companion** in the Control Center and fill in its settings. The server address, Edition and
+   dialect are required.
+
+## Contributing
+
+No REDCap is needed. The tests drive the module through the entry points REDCap calls, with a fake REDCap and a fake
+terminology server behind it.
+
+```
+composer install
+composer test
+```
+
+The security scan needs PHP 8.4.3 or later:
+
+```
+cd tools/psalm
+composer install
+composer scan
+```
+
+Pull request titles and commits follow [Conventional Commits](https://www.conventionalcommits.org/), which the release
+notes and version numbers are made from. Never add REDCap source, or stubs copied from it, and use invented codes and
+terms in test data ([ADR-0008](docs/adr/0008-no-real-snomed-content-in-the-repo.md)).
 
 ## Design
 

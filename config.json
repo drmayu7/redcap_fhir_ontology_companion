@@ -1,0 +1,59 @@
+{
+  "name": "FHIR Ontology Companion",
+  "namespace": "DrMayu7\\FhirOntologyCompanion",
+  "description": "Keeps readable SNOMED CT details next to the codes that the FHIR Ontology Provider stores.",
+  "framework-version": 16,
+  "authors": [
+    {
+      "name": "Dr Muhammad Naufal",
+      "email": "117550441+drmayu7@users.noreply.github.com",
+      "institution": "Independent"
+    }
+  ],
+  "system-settings": [
+    {
+      "key": "server-address",
+      "name": "<b>Terminology server address</b><br>The FHIR R4 base address, for example https://terminology.example.org/fhir. Don't put a user name or password in it.",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "timeout",
+      "name": "<b>Timeout in seconds</b><br>The longest a whole request may take. Leave blank for 3 seconds.",
+      "type": "text",
+      "required": false,
+      "default": "3"
+    },
+    {
+      "key": "edition",
+      "name": "<b>SNOMED CT Edition</b><br>The Edition's module ID, for example 900000000000207008 for the International Edition.",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "release",
+      "name": "<b>SNOMED CT release</b><br>The release date as YYYYMMDD, for example 20251101. Leave blank to use the server's latest release of the Edition.",
+      "type": "text",
+      "required": false
+    },
+    {
+      "key": "dialect",
+      "name": "<b>Dialect</b><br>Decides which synonym is the preferred term.",
+      "type": "dropdown",
+      "required": true,
+      "choices": [
+        {
+          "value": "en-US",
+          "name": "US English"
+        },
+        {
+          "value": "en-GB",
+          "name": "GB English"
+        }
+      ]
+    }
+  ],
+  "compatibility": {
+    "php-version-min": "8.0.0"
+  }
+}

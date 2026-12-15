@@ -1,0 +1,27 @@
+{
+    "name": "drmayu7/redcap-fhir-ontology-companion",
+    "description": "REDCap External Module that keeps readable SNOMED CT details next to coded values",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.0"
+    },
+    "require-dev": {
+        "ext-curl": "*",
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "DrMayu7\\FhirOntologyCompanion\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "platform": {
+            "php": "8.0.30"
+        },
+        "sort-packages": true
+    }
+}
