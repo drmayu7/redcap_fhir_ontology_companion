@@ -1,0 +1,27 @@
+name: security-scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  psalm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Psalm needs a newer PHP than the module. Its config makes it check the code as PHP 8.0.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+
+      - run: composer install --no-interaction --no-progress
+        working-directory: tools/psalm
+
+      - run: composer scan -- --output-format=github
+        working-directory: tools/psalm

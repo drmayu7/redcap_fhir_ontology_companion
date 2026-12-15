@@ -1,0 +1,61 @@
+<?php
+
+namespace DrMayu7\FhirOntologyCompanion;
+
+use ExternalModules\AbstractExternalModule;
+
+class FhirOntologyCompanion extends AbstractExternalModule
+{
+    /**
+     * Called by REDCap before it saves the module's settings dialog, for the site or for a project.
+     *
+     * @param array<string, mixed> $settings
+     * @return string|null an error for the administrator, in which case REDCap saves nothing
+     */
+    public function validateSettings($settings)
+    {
+        if ($this->getProjectId() !== null) {
+            return null;
+        }
+
+        $value = static fn (string $key): string => (string) ($settings[$key] ?? '');
+        $errors = [];
+
+        if (!self::isServerAddress($value('server-address'))) {
+            $errors[] = 'Enter the terminology server address in full, starting with https:// or http://, '
+                . 'without a user name, password, ? or #.';
+        }
+        if (!preg_match('/^([1-9][0-9]*)?$/D', $value('timeout'))) {
+            $errors[] = 'Timeout must be a whole number of seconds, 1 or more, or blank for 3 seconds.';
+        }
+        if (!preg_match('/^[0-9]{6,18}$/D', $value('edition'))) {
+            $errors[] = 'Edition must be a SNOMED CT module ID, which has 6 to 18 digits.';
+        }
+        if ($value('release') !== '' && !self::isReleaseDate($value('release'))) {
+            $errors[] = 'SNOMED CT release must be a date written as YYYYMMDD, or blank.';
+        }
+        // Never plain "en": Snowstorm can then return a synonym that isn't the preferred term.
+        if (!in_array($value('dialect'), ['en-US', 'en-GB'], true)) {
+            $errors[] = 'Dialect must be US English or GB English.';
+        }
+
+        return $errors === [] ? null : implode("\n", $errors);
+    }
+
+    private static function isServerAddress(string $address): bool
+    {
+        if (filter_var($address, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+        $parts = parse_url($address);
+        return is_array($parts)
+            && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && array_intersect_key($parts, ['user' => 1, 'pass' => 1, 'query' => 1, 'fragment' => 1]) === [];
+    }
+
+    private static function isReleaseDate(string $release): bool
+    {
+        return preg_match('/^([0-9]{4})([0-9]{2})([0-9]{2})$/D', $release, $date) === 1
+            && checkdate((int) $date[2], (int) $date[3], (int) $date[1]);
+    }
+}

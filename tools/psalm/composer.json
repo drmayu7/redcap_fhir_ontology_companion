@@ -1,0 +1,17 @@
+{
+    "name": "drmayu7/redcap-fhir-ontology-companion-psalm",
+    "description": "Psalm, kept apart because it needs a newer PHP than the module supports",
+    "type": "project",
+    "license": "MIT",
+    "require-dev": {
+        "vimeo/psalm": "^7.0"
+    },
+    "scripts": {
+        "scan": "psalm --taint-analysis --no-progress --no-cache"
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.3"
+        }
+    }
+}
