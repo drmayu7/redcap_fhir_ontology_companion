@@ -45,9 +45,13 @@ _Avoid_: Display, label, short name
 **Edition**:
 A published SNOMED CT content set, such as the International Edition or a national one, identified by its module.
 
+**Release**:
+One dated publication of an **Edition**, written as `YYYYMMDD`, for example `20251101`.
+_Avoid_: Branch
+
 **Edition version**:
-One dated release of one **Edition**, identified by a URI of the form `http://snomed.info/sct/{module}/version/{yyyymmdd}`.
-_Avoid_: Release, branch
+The URI that names one **Release** of one **Edition**, of the form `http://snomed.info/sct/{module}/version/{yyyymmdd}`.
+_Avoid_: Branch
 
 ### Operations
 
