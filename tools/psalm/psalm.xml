@@ -21,7 +21,8 @@
         <ignoreFiles allowMissingFiles="true">
             <directory name="../../vendor"/>
             <directory name="../../tests"/>
-            <directory name="../../tools"/>
+            <directory name="../../tools/psalm"/>
+            <directory name="../../tools/behaviour-probe/tests"/>
             <directory name="../../stubs"/>
         </ignoreFiles>
     </projectFiles>

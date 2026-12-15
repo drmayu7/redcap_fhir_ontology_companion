@@ -1,14 +1,34 @@
 <?php
 
 /**
- * Signatures for Psalm of the External Module framework methods this module calls. Written by hand from
- * https://github.com/vanderbilt-redcap/external-module-framework-docs, never copied from REDCap source.
+ * Signatures for Psalm of the REDCap methods that the modules in this repository call. Written by hand from
+ * https://github.com/vanderbilt-redcap/external-module-framework-docs and, for the REDCap class, from how published
+ * modules call it (docs/research/redcap-platform.md). Never copied from REDCap source.
  */
 
-namespace ExternalModules;
+namespace ExternalModules {
+    abstract class AbstractExternalModule
+    {
+        /** @return int|string|null */
+        public function getProjectId() {}
 
-abstract class AbstractExternalModule
-{
-    /** @return int|string|null */
-    public function getProjectId() {}
+        /**
+         * @param string $sql
+         * @param array<mixed> $parameters
+         * @return mixed
+         * @psalm-taint-sink sql $sql
+         */
+        public function query($sql, $parameters) {}
+    }
+}
+
+namespace {
+    class REDCap
+    {
+        /** @return mixed */
+        public static function getData(...$arguments) {}
+
+        /** @return mixed */
+        public static function saveData(...$arguments) {}
+    }
 }

@@ -118,6 +118,7 @@ public function redcap_save_record(
 - **Survey or data entry:** modules treat a null `$survey_hash` as a data-entry save.
 - **Non-repeating forms:** `$repeat_instance` is probably 1, since modules default it to 1 and some guard for non-numeric values. The exact value is **Unknown**.
 - **Does the form repeat?** An instance of 1 is ambiguous. Use `getRepeatingForms()` ([methods:91][m91]), and write repeat keys only when the form or event really repeats.
+- **Logging from a survey (Confirmed):** from framework 11, `$module->log()` in a "non-authenticated context" must be allowed with `"enable-no-auth-logging": true` in `config.json` ([methods:121][m121]). A survey save has no signed-in user, so without the flag the hook can't log its own failures there.
 
 ## 4. Versions
 
@@ -285,6 +286,7 @@ The [REDCap terms][terms] say the software and derivative works may not "be dist
 [m18]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L18
 [m91]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L91
 [m116]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L116
+[m121]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L121
 [m124]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L124
 [m139]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L139
 [h54]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/hooks.md?plain=1#L54
