@@ -15,7 +15,7 @@ final class TagReader
     private const TERM_TYPE = '@SCT-TERM-TYPE';
 
     /** What each tag that names a Source field makes of the field it is on. */
-    private const FILLED_FIELDS = [
+    public const FILLED_FIELDS = [
         self::TERM_OF => 'Term field',
         self::SEMTAG_OF => 'Semantic tag field',
         self::VERSION_OF => 'Version field',
@@ -27,7 +27,7 @@ final class TagReader
      * @param array<string, array<string, mixed>> $dictionary from REDCap::getDataDictionary() in its "array" format
      * @return list<array{
      *     field: string,
-     *     filled: list<array{field: string, kind: string, termType: string|null}>,
+     *     filled: list<array{field: string, tag: string, termType: string|null}>,
      *     problems: list<string>,
      *     warnings: list<string>
      * }>
@@ -49,7 +49,7 @@ final class TagReader
                     $sources[$source] ??= ['field' => $source, 'filled' => [], 'problems' => []];
                     $sources[$source]['filled'][] = [
                         'field' => $name,
-                        'kind' => self::FILLED_FIELDS[$tag],
+                        'tag' => $tag,
                         'termType' => $tag === self::TERM_OF && self::isTermType($termType) ? $termType : null,
                     ];
                     array_push($sources[$source]['problems'], ...$problems);
@@ -102,7 +102,7 @@ final class TagReader
     }
 
     /**
-     * @param array{field: string, filled: list<array{field: string, kind: string}>} $source
+     * @param array{field: string, filled: list<array{field: string, tag: string}>} $source
      * @param array<string, array<string, mixed>> $dictionary
      * @param array<string, array{field: string, filled: list<array{field: string}>}> $sources
      * @return list<string> what is wrong with a Source field and how its filled fields relate to it
@@ -138,7 +138,7 @@ final class TagReader
         $versions = array_unique(array_column(
             array_filter(
                 $source['filled'],
-                static fn (array $filled): bool => $filled['kind'] === self::FILLED_FIELDS[self::VERSION_OF]
+                static fn (array $filled): bool => $filled['tag'] === self::VERSION_OF
             ),
             'field'
         ));

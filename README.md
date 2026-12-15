@@ -31,17 +31,17 @@ The module needs External Module framework 16 (REDCap 14.6.4 Standard or 15.0.9 
 
 ## Tagging fields
 
-Put an action tag on each field to be filled, naming the ontology field that holds the code. The ontology field itself
-gets no tag.
+Put an action tag on each field to be filled, naming the Source field: the ontology field that holds the code. The
+Source field itself gets no tag.
 
 | Tag | The field holds |
 |---|---|
 | `@SCT-TERM-OF="dx_snomed"` | The preferred term (PT), or the one chosen with `@SCT-TERM-TYPE` |
 | `@SCT-TERM-TYPE="FSN"` or `"PT"` | Goes with `@SCT-TERM-OF`: the fully specified name or the preferred term |
 | `@SCT-SEMTAG-OF="dx_snomed"` | The semantic tag, such as "disorder" |
-| `@SCT-VERSION-OF="dx_snomed"` | The code and SNOMED CT release the others came from. Every ontology field needs exactly one |
+| `@SCT-VERSION-OF="dx_snomed"` | The code the others describe and the Edition version they came from. Every Source field needs exactly one |
 
-All of them must be on the same instrument as the ontology field. Values need single or double quotes.
+All of them must be on the same instrument as the Source field. Values need single or double quotes.
 
 **FHIR Ontology Companion** in the project's left-hand menu lists the linked fields and any setup mistakes. It needs
 Project Design and Setup rights.

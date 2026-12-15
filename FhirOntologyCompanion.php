@@ -49,7 +49,7 @@ class FhirOntologyCompanion extends AbstractExternalModule
      *
      * @return list<array{
      *     field: string,
-     *     filled: list<array{field: string, kind: string, termType: string|null}>,
+     *     filled: list<array{field: string, tag: string, termType: string|null}>,
      *     problems: list<string>,
      *     warnings: list<string>
      * }>

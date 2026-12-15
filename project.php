@@ -6,6 +6,8 @@
  * @var \DrMayu7\FhirOntologyCompanion\FhirOntologyCompanion $module
  */
 
+use DrMayu7\FhirOntologyCompanion\TagReader;
+
 if (!$module->getUser()->hasDesignRights()) {
     echo '<p>This page needs Project Design and Setup rights.</p>';
     return;
@@ -42,7 +44,7 @@ $sources = $module->taggedSourceFields();
                 <td>
                     <ul>
                         <?php foreach ($source['filled'] as $filled) : ?>
-                            <li><?= $show($filled['field'] . ': ' . $filled['kind']) ?>
+                            <li><?= $show($filled['field'] . ': ' . TagReader::FILLED_FIELDS[$filled['tag']]) ?>
                                 <?= $filled['termType'] === null ? '' : $show("({$filled['termType']})") ?></li>
                         <?php endforeach ?>
                     </ul>
