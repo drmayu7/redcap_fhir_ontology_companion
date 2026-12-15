@@ -1,0 +1,45 @@
+{
+  "name": "UNSAFE, TEST REDCAP ONLY: Behaviour Probe",
+  "namespace": "DrMayu7\\BehaviourProbe",
+  "description": "<b>Never enable this on a production REDCap.</b> It overwrites data on purpose, including locked data, to record how REDCap behaves. Use it only in an empty project on a test REDCap.",
+  "framework-version": 16,
+  "authors": [
+    {
+      "name": "Dr Muhammad Naufal",
+      "email": "117550441+drmayu7@users.noreply.github.com",
+      "institution": "Independent"
+    }
+  ],
+  "links": {
+    "project": [
+      {
+        "name": "UNSAFE: Behaviour Probe",
+        "icon": "fas fa-flask",
+        "url": "probe.php",
+        "show-header-and-footer": true
+      }
+    ]
+  },
+  "crons": [
+    {
+      "cron_name": "behaviour_probe_queued_writes",
+      "cron_description": "Does the writes requested on the Behaviour Probe page",
+      "method": "runQueuedWrites",
+      "cron_frequency": "60",
+      "cron_max_run_time": "600"
+    }
+  ],
+  "project-settings": [
+    {
+      "key": "hook-fields",
+      "name": "<b>Fields to overwrite from inside the save hook</b><br>Each time a form is saved, the chosen fields on that form are overwritten. Choose none to only log.",
+      "type": "field-list",
+      "required": false,
+      "repeatable": true
+    }
+  ],
+  "enable-no-auth-logging": true,
+  "compatibility": {
+    "php-version-min": "8.0.0"
+  }
+}

@@ -47,6 +47,9 @@ composer install
 composer scan
 ```
 
+`tools/behaviour-probe` is a throwaway module that records how REDCap behaves. It is unsafe outside a test REDCap and is
+left out of release packages. [Its instructions](tools/behaviour-probe/module/README.md) say how to run it.
+
 Pull request titles and commits follow [Conventional Commits](https://www.conventionalcommits.org/), which the release
 notes and version numbers are made from. Never add REDCap source, or stubs copied from it, and use invented codes and
 terms in test data ([ADR-0008](docs/adr/0008-no-real-snomed-content-in-the-repo.md)).
