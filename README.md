@@ -12,9 +12,18 @@ project is for features that module doesn't have, so they can be developed witho
 
 ## First planned feature
 
-**Concept enrichment:** when someone picks a SNOMED CT concept in an ontology field, fill other fields with details
-of that concept, such as its fully specified name, preferred term, status and attributes, using the FHIR
-`CodeSystem/$lookup` operation.
+**Readable SNOMED CT terms next to the codes:** when a record is saved with a SNOMED CT concept in an ontology field,
+fill other fields on the same form with its fully specified name or preferred term, its semantic tag, and the
+SNOMED CT release they came from. A daily backfill covers imported records and terminology server outages. The code
+stays the true record; the terms are a convenience copy.
+
+Filling SNOMED CT attributes, such as finding site, may follow in a later release.
+
+## Design
+
+- [Glossary](GLOSSARY.md)
+- [Design decisions](docs/adr/)
+- [Research](docs/research/)
 
 ## Relationship to the FHIR Ontology Provider
 
