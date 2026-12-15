@@ -27,14 +27,16 @@ jobs:
         working-directory: tools/psalm
 
       # A scan that can't run also exits with an error, so look for the finding itself.
-      - name: Check that the scan catches a planted flaw
+      - name: Check that the scan catches a planted flaw in each module
         working-directory: tools/psalm
         run: |
-          printf '<?php\necho $_GET["x"];\n' > ../../planted.php
-          output=$(composer scan 2>&1 || true)
-          rm ../../planted.php
-          grep TaintedHtml <<< "$output" | grep -q planted.php || {
-            echo "$output" | tail -20
-            echo "::error::Psalm did not report the planted TaintedHtml flaw"
-            exit 1
-          }
+          for module in ../.. ../behaviour-probe/module; do
+            printf '<?php\necho $_GET["x"];\n' > "$module/planted.php"
+            output=$(composer scan 2>&1 || true)
+            rm "$module/planted.php"
+            grep TaintedHtml <<< "$output" | grep -q planted.php || {
+              echo "$output" | tail -20
+              echo "::error::Psalm did not report the TaintedHtml flaw planted in $module"
+              exit 1
+            }
+          done
