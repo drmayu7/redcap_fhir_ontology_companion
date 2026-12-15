@@ -20,4 +20,19 @@ abstract class AbstractExternalModule
     {
         return FakeRedcap::current()->projectContext();
     }
+
+    /** @return User the signed-in user */
+    public function getUser()
+    {
+        return new User();
+    }
+}
+
+final class User
+{
+    /** @return bool for the current project */
+    public function hasDesignRights()
+    {
+        return FakeRedcap::current()->userHasDesignRights();
+    }
 }

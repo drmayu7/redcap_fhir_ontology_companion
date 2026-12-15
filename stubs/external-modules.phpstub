@@ -12,6 +12,9 @@ namespace ExternalModules {
         /** @return int|string|null */
         public function getProjectId() {}
 
+        /** @return User */
+        public function getUser() {}
+
         /**
          * @param string $sql
          * @param array<mixed> $parameters
@@ -20,6 +23,12 @@ namespace ExternalModules {
          */
         public function query($sql, $parameters) {}
     }
+
+    class User
+    {
+        /** @return bool */
+        public function hasDesignRights() {}
+    }
 }
 
 namespace {
@@ -27,6 +36,9 @@ namespace {
     {
         /** @return mixed */
         public static function getData(...$arguments) {}
+
+        /** @return mixed */
+        public static function getDataDictionary(...$arguments) {}
 
         /** @return mixed */
         public static function saveData(...$arguments) {}

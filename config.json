@@ -10,6 +10,34 @@
       "institution": "Independent"
     }
   ],
+  "links": {
+    "project": [
+      {
+        "name": "FHIR Ontology Companion",
+        "icon": "fas fa-tags",
+        "url": "project.php",
+        "show-header-and-footer": true
+      }
+    ]
+  },
+  "action-tags": [
+    {
+      "tag": "@SCT-TERM-OF",
+      "description": "<b>@SCT-TERM-OF=\"source_field\"</b><br>Makes this a Term field: the FHIR Ontology Companion module keeps a SNOMED CT term here for the code in <code>source_field</code>, which must be on the same instrument. It holds the preferred term (PT) unless <code>@SCT-TERM-TYPE</code> says otherwise. Several Term fields can share one Source field, and every Source field also needs one field with <code>@SCT-VERSION-OF</code>.<br>Example: <code>@SCT-TERM-OF=\"dx_snomed\" @SCT-TERM-TYPE=\"FSN\" @READONLY</code>"
+    },
+    {
+      "tag": "@SCT-TERM-TYPE",
+      "description": "<b>@SCT-TERM-TYPE=\"FSN\"</b> or <b>@SCT-TERM-TYPE=\"PT\"</b><br>Used with <code>@SCT-TERM-OF</code> on the same field. Chooses the fully specified name (FSN) or the preferred term (PT). Without it the field holds the PT."
+    },
+    {
+      "tag": "@SCT-SEMTAG-OF",
+      "description": "<b>@SCT-SEMTAG-OF=\"source_field\"</b><br>Makes this a Semantic tag field: the FHIR Ontology Companion module keeps the kind of concept here, such as \"disorder\" or \"procedure\", for the SNOMED CT code in <code>source_field</code>, which must be on the same instrument.<br>Example: <code>@SCT-SEMTAG-OF=\"dx_snomed\" @READONLY</code>"
+    },
+    {
+      "tag": "@SCT-VERSION-OF",
+      "description": "<b>@SCT-VERSION-OF=\"source_field\"</b><br>Makes this the Version field: the FHIR Ontology Companion module records here which code the other filled fields describe and the SNOMED CT release they came from. Every Source field needs exactly one, on the same instrument.<br>Example: <code>@SCT-VERSION-OF=\"dx_snomed\" @READONLY @HIDDEN</code>"
+    }
+  ],
   "system-settings": [
     {
       "key": "server-address",

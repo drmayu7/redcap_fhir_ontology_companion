@@ -1,0 +1,65 @@
+<?php
+
+/**
+ * The module's project page. REDCap provides $module and its own header and footer.
+ *
+ * @var \DrMayu7\FhirOntologyCompanion\FhirOntologyCompanion $module
+ */
+
+use DrMayu7\FhirOntologyCompanion\TagReader;
+
+if (!$module->getUser()->hasDesignRights()) {
+    echo '<p>This page needs Project Design and Setup rights.</p>';
+    return;
+}
+
+$show = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE);
+$sources = $module->taggedSourceFields();
+?>
+<h4>FHIR Ontology Companion</h4>
+<p style="max-width: 1000px">
+    The fields that this module's action tags link to each Source field. A problem turns off only the Source field it is
+    listed under. A warning turns off nothing. This version checks the setup but doesn't fill any fields yet.
+</p>
+<?php if ($sources === []) : ?>
+    <p>No field in this project has one of these tags: <code>@SCT-TERM-OF</code>, <code>@SCT-TERM-TYPE</code>,
+        <code>@SCT-SEMTAG-OF</code>, <code>@SCT-VERSION-OF</code>. REDCap's action tag list in the Online Designer
+        explains them.</p>
+    <?php return ?>
+<?php endif ?>
+<table class="table table-bordered" style="max-width: 1000px">
+    <thead>
+        <tr>
+            <th scope="col">Source field</th>
+            <th scope="col">Status</th>
+            <th scope="col">Filled fields</th>
+            <th scope="col">Problems and warnings</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($sources as $source) : ?>
+            <tr>
+                <th scope="row"><?= $show($source['field'] === '' ? '(none)' : $source['field']) ?></th>
+                <td><?= $source['problems'] === [] ? 'OK' : 'Turned off' ?></td>
+                <td>
+                    <ul>
+                        <?php foreach ($source['filled'] as $filled) : ?>
+                            <li><?= $show($filled['field'] . ': ' . TagReader::FILLED_FIELDS[$filled['tag']]) ?>
+                                <?= $filled['termType'] === null ? '' : $show("({$filled['termType']})") ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                </td>
+                <td>
+                    <ul>
+                        <?php foreach ($source['problems'] as $problem) : ?>
+                            <li>Problem: <?= $show($problem) ?></li>
+                        <?php endforeach ?>
+                        <?php foreach ($source['warnings'] as $warning) : ?>
+                            <li>Warning: <?= $show($warning) ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                </td>
+            </tr>
+        <?php endforeach ?>
+    </tbody>
+</table>

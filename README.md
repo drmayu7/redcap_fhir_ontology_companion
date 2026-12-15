@@ -3,8 +3,8 @@
 A REDCap External Module, in development, that adds features to sites using the
 [FHIR Ontology Provider](https://github.com/aehrc/redcap_fhir_ontology_provider) module.
 
-**Status:** not ready to use. The module can be enabled and takes the site's terminology server settings, but doesn't
-fill any fields yet.
+**Status:** not ready to use. The module can be enabled, takes the site's terminology server settings and checks a
+project's action tags, but doesn't fill any fields yet.
 
 ## Why a separate module
 
@@ -28,6 +28,23 @@ The module needs External Module framework 16 (REDCap 14.6.4 Standard or 15.0.9 
    as it is: REDCap uses it to identify the module.
 2. Enable **FHIR Ontology Companion** in the Control Center and fill in its settings. The server address, Edition and
    dialect are required.
+
+## Tagging fields
+
+Put an action tag on each field to be filled, naming the Source field: the ontology field that holds the code. The
+Source field itself gets no tag.
+
+| Tag | The field holds |
+|---|---|
+| `@SCT-TERM-OF="dx_snomed"` | The preferred term (PT), or the one chosen with `@SCT-TERM-TYPE` |
+| `@SCT-TERM-TYPE="FSN"` or `"PT"` | Goes with `@SCT-TERM-OF`: the fully specified name or the preferred term |
+| `@SCT-SEMTAG-OF="dx_snomed"` | The semantic tag, such as "disorder" |
+| `@SCT-VERSION-OF="dx_snomed"` | The code the others describe and the Edition version they came from. Every Source field needs exactly one |
+
+All of them must be on the same instrument as the Source field. Values need single or double quotes.
+
+**FHIR Ontology Companion** in the project's left-hand menu lists the linked fields and any setup mistakes. It needs
+Project Design and Setup rights.
 
 ## Contributing
 
