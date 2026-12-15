@@ -102,9 +102,9 @@ final class TagReader
     }
 
     /**
-     * @param array{field: string, filled: list<array{field: string, tag: string}>} $source
+     * @param array{field: string, filled: list<array{field: string, tag: string, ...}>, ...} $source
      * @param array<string, array<string, mixed>> $dictionary
-     * @param array<string, array{field: string, filled: list<array{field: string}>}> $sources
+     * @param array<string, array{field: string, filled: list<array{field: string, ...}>, ...}> $sources
      * @return list<string> what is wrong with a Source field and how its filled fields relate to it
      */
     private static function sourceProblems(array $source, array $dictionary, array $sources): array
@@ -151,7 +151,7 @@ final class TagReader
     }
 
     /**
-     * @param array{field: string, filled: list<array{field: string}>} $source
+     * @param array{field: string, filled: list<array{field: string, ...}>, ...} $source
      * @param array<string, array<string, mixed>> $dictionary
      * @return list<string>
      */

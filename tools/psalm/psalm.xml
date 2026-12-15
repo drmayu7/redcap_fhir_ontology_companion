@@ -26,6 +26,13 @@
             <directory name="../../stubs"/>
         </ignoreFiles>
     </projectFiles>
+    <!-- Calls that don't match the stubs, which errorLevel 8 would otherwise let through. -->
+    <issueHandlers>
+        <InvalidArgument errorLevel="error"/>
+        <InvalidScalarArgument errorLevel="error"/>
+        <TooFewArguments errorLevel="error"/>
+        <TooManyArguments errorLevel="error"/>
+    </issueHandlers>
     <stubs>
         <file name="../../stubs/external-modules.phpstub"/>
     </stubs>

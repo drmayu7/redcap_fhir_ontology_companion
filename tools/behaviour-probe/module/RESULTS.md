@@ -77,6 +77,8 @@ Type of each argument. For `survey_hash` and `response_id`, give only the type, 
 | 4. Notes field: were all 4,096 characters stored? Any errors? | |
 | 4. Notes field: were they all still there after saving the form? | |
 | 5. Which overwrite mode cleared the value? | |
+| 6. What does `select_choices_or_calculations` start with for `plain_ontology`? Give only the part up to the first colon. | |
+| 6. Did `field_annotation` show `@READONLY` for `plain_readonly`? | |
 
 ## Anything else that surprised you
 

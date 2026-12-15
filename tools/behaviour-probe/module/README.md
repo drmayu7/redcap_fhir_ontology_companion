@@ -13,6 +13,8 @@ You need no knowledge of the code. Work through the steps in order and write the
 
 - A **test** REDCap: 14.6.4 or later (Standard), or 15.0.9 or later (LTS), on PHP 8.0 or later, with its cron running.
 - Someone who can copy files to that server, and an administrator account to enable the module.
+- The FHIR Ontology Provider module, enabled and connected to a terminology server, for one step in Part D. Otherwise
+  mark that step "not possible".
 - The REDCap Mobile App on a device, if your test REDCap supports it. Otherwise mark that step "not possible".
 
 ## Set up
@@ -55,6 +57,7 @@ browser's reload button, which would repeat your last write.
 | **Save hook called** | REDCap told the module that something was saved. It lists every argument with its type. `null` is REDCap's empty value, `string ""` is an empty text, and `not passed` means the argument was missing. |
 | **Write finished** | The module wrote a value. It shows the value before, the value sent, what REDCap returned (including `errors` and `item_count`), the value afterwards, and the locks before and after. |
 | **Value read** | The answer to "Only read the value and the locks". |
+| **Data dictionary read** | The answer to "Only show how the data dictionary lists the field". |
 | **Write refused** | The project isn't in Development status. |
 
 If a "Write finished" entry shows `exception`, REDCap stopped the write with an error. Note the words of the error, but
@@ -141,6 +144,11 @@ Record `1` must be unlocked.
 4. **Long term in a notes field.** Do the same with `plain_notes`.
 5. **Clearing a value.** Write a blank to `plain_written`, now. Compare `value before` and `value after` in each entry. Which
    mode cleared it?
+6. **Field that searches the FHIR Ontology Provider.** In the **Online Designer**, add a text field `plain_ontology` to
+   `plain`, choose the FHIR Ontology Provider as its ontology service, pick any value set and save. On the probe page,
+   enter record `1`, the event ID and field `plain_ontology`, and choose **Only show how the data dictionary lists the
+   field**. Does `select_choices_or_calculations` start with `FHIR:`? Then do the same for `plain_readonly`. Does
+   `field_annotation` show `@READONLY`?
 
 ## When you finish
 

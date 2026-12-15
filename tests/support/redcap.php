@@ -7,7 +7,11 @@ use DrMayu7\FhirOntologyCompanion\Tests\support\FakeRedcap;
 /** The part of REDCap's own class that the module uses, backed by FakeRedcap. Never copied from REDCap source. */
 final class REDCap
 {
-    /** @return array<string, array<string, string>> */
+    /**
+     * The order of the arguments is from the calls cited in docs/research/redcap-platform.md, section 12.
+     *
+     * @return array<string, array<string, string>>
+     */
     public static function getDataDictionary(int $projectId, string $format): array
     {
         if ($format !== 'array') {

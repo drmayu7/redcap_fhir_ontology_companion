@@ -3,7 +3,7 @@
 /**
  * Signatures for Psalm of the REDCap methods that the modules in this repository call. Written by hand from
  * https://github.com/vanderbilt-redcap/external-module-framework-docs and, for the REDCap class, from how published
- * modules call it (docs/research/redcap-platform.md). Never copied from REDCap source.
+ * modules call it (docs/research/redcap-platform.md, section 12). Never copied from REDCap source.
  */
 
 namespace ExternalModules {
@@ -34,13 +34,27 @@ namespace ExternalModules {
 namespace {
     class REDCap
     {
-        /** @return mixed */
-        public static function getData(...$arguments) {}
+        /**
+         * @param int|null $projectId
+         * @param string $format
+         * @param list<string>|null $records
+         * @param list<string>|null $fields
+         * @param list<int>|null $events
+         * @return mixed
+         */
+        public static function getData($projectId, $format, $records = null, $fields = null, $events = null) {}
 
-        /** @return mixed */
-        public static function getDataDictionary(...$arguments) {}
+        /**
+         * @param int $projectId
+         * @param string $format
+         * @return mixed
+         */
+        public static function getDataDictionary($projectId, $format) {}
 
-        /** @return mixed */
-        public static function saveData(...$arguments) {}
+        /**
+         * @param array<string, mixed> $parameters
+         * @return mixed
+         */
+        public static function saveData($parameters) {}
     }
 }

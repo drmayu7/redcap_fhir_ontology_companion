@@ -7,7 +7,8 @@
         "vimeo/psalm": "^7.0"
     },
     "scripts": {
-        "scan": "psalm --taint-analysis --no-progress --no-cache"
+        "scan": "psalm --taint-analysis --no-progress --no-cache",
+        "scan:docker": "docker run --rm -v \"$(cd ../.. && pwd)\":/app:ro -w /app/tools/psalm php:8.4-cli php -d memory_limit=2G vendor/bin/psalm --taint-analysis --no-progress --no-cache"
     },
     "config": {
         "platform": {

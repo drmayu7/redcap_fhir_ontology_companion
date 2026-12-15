@@ -185,7 +185,7 @@ Write a small parser that:
 - checks the tag-name boundary, so `@SCT-TERM-OF` does not match `@SCT-TERM-OF-X`
 - reports a missing source field, a self-reference and duplicates on the setup page
 
-Read the annotation from `REDCap::getDataDictionary()` (`field_annotation`).
+Read the annotation from `REDCap::getDataDictionary()` (`field_annotation`). [Section 12](#12-calling-the-redcap-class) shows the call.
 
 ## 8. Is the ontology binding visible?
 
@@ -264,6 +264,16 @@ The [REDCap terms][terms] say the software and derivative works may not "be dist
 - never put it in CI logs, caches or artifacts
 - ask the licence holder before using it on hosted CI runners, even from private secrets
 
+## 12. Calling the `REDCap` class
+
+Its documentation is only inside a REDCap install, so the argument orders below come from Vanderbilt's own published modules (**Likely**). `stubs/external-modules.phpstub` and the fakes in both test suites follow them.
+
+| Call | Seen in |
+|---|---|
+| `getDataDictionary($projectId, 'array')`, which returns fields keyed by name | [API Sync][as-dict], [Cross-Project Piping][cpp-dict] |
+| `getData($projectId, $format, $records, $fields, $events)` | [API Sync][as-get], which passes an empty fifth argument. That it means events is our reading |
+| `saveData(['project_id' => ..., 'dataFormat' => ..., 'data' => ..., 'overwriteBehavior' => ...])` | [API Sync][as-save] |
+
 ## Open questions
 
 "Admin" means a REDCap administrator with source access or a test project.
@@ -276,6 +286,7 @@ The [REDCap terms][terms] say the software and derivative works may not "be dist
 | Does `saveData` refuse, skip or overwrite locked data by default? | Admin | Save to a locked form and a locked record, and read `errors` |
 | Which user is logged for writes from a survey and a cron? | Admin | Read the Logging page |
 | Do `@READONLY` and `@CHARLIMIT` affect `saveData`? | Admin | One test save each |
+| Does `getDataDictionary()` show `FHIR:` in `select_choices_or_calculations`? The project page's warning depends on it | Admin | Part D, step 6 of the behaviour probe |
 | What is the real text length limit? | Admin | Column type, or a 70,000-character save |
 | How are EM logs indexed, and are they ever purged? | Admin or Vanderbilt | Schema and framework source |
 | Are custom tables, and reads of the locking tables, acceptable in review? | Vanderbilt | Ask the EM framework team before building |
@@ -305,6 +316,10 @@ The [REDCap terms][terms] say the software and derivative works may not "be dist
 [sec]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/security.md?plain=1#L3
 [as4]: https://github.com/vanderbilt-redcap/api-sync-module/issues/4
 [as-log]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L228-L262
+[as-dict]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L219-L226
+[as-get]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L402-L408
+[as-save]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L1130-L1138
+[cpp-dict]: https://github.com/vanderbilt-redcap/cross-project-piping-module/blob/6ab45054149791b439d43f6883c2d99591c0c212/CrossprojectpipingExternalModule.php#L412
 [as-lock]: https://github.com/vanderbilt-redcap/api-sync-module/blob/881084ac53353af9b8a11b56be8e6fad07e28cf6/APISyncExternalModule.php#L1398-L1415
 [ai]: https://github.com/vanderbilt-redcap/advanced_import/blob/1b9ec2eb190b341dfff035af9f6b3eecc9f14416/app/Helpers/ColumnarDatabase.php#L8-L20
 [arg]: https://github.com/vanderbilt-redcap/auto-record-generation/blob/4a0166682ffc8dcf09777bd5e9c20175d3a48e04/AutoRecordGenerationExternalModule.php#L221-L247
