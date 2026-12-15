@@ -27,7 +27,7 @@ final class FakeRedcap
     /** @var array<string, mixed> */
     private array $systemSettings = [];
 
-    /** @var array<int, array<string, array{form: string, annotation: string}>> fields by project and name */
+    /** @var array<int, array<string, array{form: string, annotation: string, choices?: string, validation?: string}>> fields by project and name */
     private array $fields = [];
 
     /** @var array<int, array<string, array<string, string>>> values by project, record and field */
@@ -35,6 +35,7 @@ final class FakeRedcap
 
     private AbstractExternalModule $module;
     private ?int $projectContext = null;
+    private bool $userHasDesignRights = false;
 
     public function __construct()
     {
@@ -96,11 +97,54 @@ final class FakeRedcap
         return $this->callModule($projectId, 'validateSettings', [$settings]) ?: null;
     }
 
-    /** @param array<string, array{form: string, annotation: string}> $fields */
+    /** @param array<string, array{form: string, annotation: string, choices?: string, validation?: string}> $fields */
     public function createProject(int $projectId, array $fields): void
     {
         $this->fields[$projectId] = $fields;
         $this->records[$projectId] = [];
+    }
+
+    /**
+     * The data dictionary as REDCap::getDataDictionary() gives it.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function dataDictionary(int $projectId): array
+    {
+        $dictionary = [];
+        foreach ($this->fields[$projectId] as $name => $field) {
+            $dictionary[$name] = [
+                'field_name' => $name,
+                'form_name' => $field['form'],
+                'field_type' => 'text',
+                'select_choices_or_calculations' => $field['choices'] ?? '',
+                'text_validation_type_or_show_slider_number' => $field['validation'] ?? '',
+                'field_annotation' => $field['annotation'],
+            ];
+        }
+        return $dictionary;
+    }
+
+    /** Opens the module's project page and returns its HTML, without REDCap's own header and footer. */
+    public function openProjectPage(int $projectId, bool $withDesignRights = true): string
+    {
+        $module = $this->module;
+        $this->projectContext = $projectId;
+        $this->userHasDesignRights = $withDesignRights;
+        ob_start();
+        try {
+            require self::MODULE_DIRECTORY . '/' . $this->config['links']['project'][0]['url'];
+        } finally {
+            $html = (string) ob_get_clean();
+            $this->projectContext = null;
+            $this->userHasDesignRights = false;
+        }
+        return $html;
+    }
+
+    public function userHasDesignRights(): bool
+    {
+        return $this->userHasDesignRights;
     }
 
     public function enableModuleInProject(int $projectId): void

@@ -4,6 +4,8 @@ namespace DrMayu7\FhirOntologyCompanion;
 
 use ExternalModules\AbstractExternalModule;
 
+require_once __DIR__ . '/classes/TagReader.php';
+
 class FhirOntologyCompanion extends AbstractExternalModule
 {
     /**
@@ -40,6 +42,21 @@ class FhirOntologyCompanion extends AbstractExternalModule
         }
 
         return $errors === [] ? null : implode("\n", $errors);
+    }
+
+    /**
+     * The current project's Source fields, with the fields that the module's action tags link to them.
+     *
+     * @return list<array{
+     *     field: string,
+     *     filled: list<array{field: string, kind: string, termType: string|null}>,
+     *     problems: list<string>,
+     *     warnings: list<string>
+     * }>
+     */
+    public function taggedSourceFields(): array
+    {
+        return TagReader::read((array) \REDCap::getDataDictionary((int) $this->getProjectId(), 'array'));
     }
 
     private static function isServerAddress(string $address): bool
