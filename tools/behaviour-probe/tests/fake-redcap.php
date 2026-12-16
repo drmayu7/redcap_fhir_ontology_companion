@@ -38,6 +38,9 @@ namespace {
         public string $projectStatus = 'DEV';
         /** @var array<string, mixed> */
         public array $settings = [];
+        /** @var array<string, mixed> */
+        public array $systemSettings = [];
+        public ?string $systemSettingRefusal = null; // an open question too
         /** @var array<string, array<mixed>> in the format of REDCap::getData(..., 'array') */
         public array $data = [];
         /** @var array<string, array<string, string>> */
@@ -214,6 +217,19 @@ namespace ExternalModules {
             $id = count($site->log) + 1;
             $site->log[] = ['log_id' => $id, 'timestamp' => '2026-01-01 00:00:00', 'message' => $message] + $parameters;
             return $id;
+        }
+
+        public function getSystemSetting($key)
+        {
+            return FakeSite::$current->systemSettings[$key] ?? null;
+        }
+
+        public function setSystemSetting($key, $value)
+        {
+            if (FakeSite::$current->systemSettingRefusal !== null) {
+                throw new \Exception(FakeSite::$current->systemSettingRefusal);
+            }
+            FakeSite::$current->systemSettings[$key] = $value;
         }
 
         public function getProjectSetting($key, $pid = null)

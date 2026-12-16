@@ -8,6 +8,9 @@ final class Lookup
     /** Why there is no answer, or null if the concept was found. */
     public ?string $error = null;
 
+    /** Whether the server answered that it doesn't know the code. Then there is an error too. */
+    public bool $notFound = false;
+
     /** The URI of the release that answered. Null only with an error. */
     public ?string $editionVersion = null;
 
@@ -23,6 +26,13 @@ final class Lookup
         $lookup->editionVersion = $editionVersion;
         $lookup->fsn = $fsn;
         $lookup->pt = $pt;
+        return $lookup;
+    }
+
+    public static function notFound(): self
+    {
+        $lookup = self::failed("the terminology server doesn't know this code");
+        $lookup->notFound = true;
         return $lookup;
     }
 

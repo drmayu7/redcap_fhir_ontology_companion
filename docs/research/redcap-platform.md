@@ -289,6 +289,7 @@ Its documentation is only inside a REDCap install, so the argument orders below 
 | Which user is logged for writes from a survey and a cron? | Admin | Read the Logging page |
 | Do `@READONLY` and `@CHARLIMIT` affect `saveData`? | Admin | One test save each |
 | Does `getDataDictionary()` show `FHIR:` in `select_choices_or_calculations`? The project page's warning depends on it | Admin | Part D, step 6 of the behaviour probe |
+| Can a user who isn't an administrator run code that calls `setSystemSetting`? The outage pause is stored that way; if refused, it lasts only for one run | Admin | Part D, step 7 of the behaviour probe |
 | What is the real text length limit? | Admin | Column type, or a 70,000-character save |
 | How are EM logs indexed, and are they ever purged? | Admin or Vanderbilt | Schema and framework source |
 | Are custom tables, and reads of the locking tables, acceptable in review? | Vanderbilt | Ask the EM framework team before building |

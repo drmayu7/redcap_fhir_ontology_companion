@@ -73,6 +73,14 @@ class BehaviourProbe extends AbstractExternalModule
             $this->removeLogs('log_id > ?', [0]);
             return 'The log is empty.';
         }
+        if ($value('action') === 'setting') {
+            $text = self::uniqueText();
+            $this->addToLog('System setting written', ['stored' => self::attempt(function () use ($text) {
+                $this->setSystemSetting('probe-setting', $text);
+                return $this->getSystemSetting('probe-setting') === $text;
+            })]);
+            return 'Done. The answer is the first entry in the log.';
+        }
         if ($value('action') !== 'write') {
             return null;
         }
@@ -316,7 +324,7 @@ class BehaviourProbe extends AbstractExternalModule
         try {
             return $read();
         } catch (Throwable $error) {
-            return 'Could not be read: ' . $error->getMessage();
+            return 'Failed: ' . $error->getMessage();
         }
     }
 

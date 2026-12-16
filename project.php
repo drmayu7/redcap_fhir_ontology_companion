@@ -29,18 +29,29 @@ $report = ($_POST['action'] ?? '') === 'fill-missing' ? $module->fillMissing() :
     <?php return ?>
 <?php endif ?>
 <?php if ($report !== null) : ?>
-    <p><b>Rows filled: <?= $report['filled'] ?>. Already filled: <?= $report['alreadyFilled'] ?>.</b></p>
-    <?php if ($report['problems'] !== []) : ?>
+    <p><b>Rows filled: <?= $report->filled ?>. Already filled: <?= $report->alreadyFilled ?>.
+        Rows blanked: <?= $report->blanked ?>.</b></p>
+    <?php if ($report->unknownCodes !== []) : ?>
+        <p>Codes the terminology server doesn't know, which may be wrong or from another Edition. The next run tries
+            them again:</p>
+        <ul id="unknown-codes">
+            <?php foreach ($report->unknownCodes as $code => $rows) : ?>
+                <li><?= $show("$code: $rows " . ($rows === 1 ? 'row' : 'rows')) ?></li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+    <?php if ($report->problems !== []) : ?>
         <p>Not filled, or only partly:</p>
         <ul id="not-filled">
-            <?php foreach ($report['problems'] as $problem) : ?>
+            <?php foreach ($report->problems as $problem) : ?>
                 <li><?= $show($problem) ?></li>
             <?php endforeach ?>
         </ul>
     <?php endif ?>
 <?php endif ?>
 <form method="post">
-    <p style="max-width: 1000px">This version doesn't check locks: it also fills locked forms and records.</p>
+    <p style="max-width: 1000px">This version doesn't check locks: it also fills and blanks
+        fields on locked forms and records.</p>
     <p><button type="submit" name="action" value="fill-missing" class="btn btn-primary btn-sm">Fill missing</button></p>
 </form>
 <table class="table table-bordered" style="max-width: 1000px">

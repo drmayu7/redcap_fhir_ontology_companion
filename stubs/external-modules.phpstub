@@ -18,6 +18,20 @@ namespace ExternalModules {
          */
         public function getSystemSetting($key) {}
 
+        /**
+         * @param string $key
+         * @param mixed $value
+         * @return mixed
+         */
+        public function setSystemSetting($key, $value) {}
+
+        /**
+         * @param string $message
+         * @param array<string, mixed> $parameters
+         * @return mixed
+         */
+        public function log($message, $parameters = []) {}
+
         /** @return User */
         public function getUser() {}
 

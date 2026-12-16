@@ -49,6 +49,11 @@ final class FakeRedcap
     /** @var array<string, string> the error REDCap::saveData() returns for a field it won't save */
     private array $refusedFields = [];
 
+    /** @var list<array{message: string, parameters: array<string, mixed>}> what the module logged */
+    private array $log = [];
+
+    private int $now = 1_800_000_000;
+    private ?Throwable $settingRefusal = null;
     private AbstractExternalModule $module;
     private ?int $projectContext = null;
     private bool $userHasDesignRights = false;
@@ -93,8 +98,51 @@ final class FakeRedcap
         if ($error !== null && $error !== '') {
             return $error;
         }
-        $this->systemSettings = $settings;
+        $this->systemSettings = array_merge($this->systemSettings, $settings);
         return null;
+    }
+
+    /** @param mixed $value */
+    public function setSystemSetting(string $key, $value): void
+    {
+        if ($this->settingRefusal !== null) {
+            throw $this->settingRefusal;
+        }
+        $this->systemSettings[$key] = $value;
+    }
+
+    /** Makes setSystemSetting throw, as it might for a user who isn't an administrator: the docs don't say. */
+    public function refuseSystemSettings(Throwable $refusal): void
+    {
+        $this->settingRefusal = $refusal;
+    }
+
+    public function now(): int
+    {
+        return $this->now;
+    }
+
+    public function wait(int $seconds): void
+    {
+        $this->now += $seconds;
+    }
+
+    /** @param array<string, mixed> $parameters */
+    public function log(string $message, array $parameters): int
+    {
+        foreach (array_keys($parameters) as $name) {
+            if (preg_match('/^[a-z0-9 _$-]+$/iD', (string) $name) !== 1) {
+                throw new LogicException("REDCap doesn't allow the log parameter name $name.");
+            }
+        }
+        $this->log[] = ['message' => $message, 'parameters' => $parameters];
+        return count($this->log);
+    }
+
+    /** @return list<array{message: string, parameters: array<string, mixed>}> */
+    public function logEntries(): array
+    {
+        return $this->log;
     }
 
     /** @return array<string, mixed> */

@@ -34,6 +34,14 @@ final class FillMissingTest extends TestCase
         'dx_tag' => 'disorder',
         'dx_version' => '19999999103|' . self::VERSION,
     ];
+    private const OTHER_CODE = [
+        'dx_fsn' => 'Square knee (finding)',
+        'dx_pt' => 'Square knee',
+        'dx_tag' => 'finding',
+        'dx_version' => '29999999105|' . self::VERSION,
+    ];
+    private const BLANK = ['dx_fsn' => '', 'dx_pt' => '', 'dx_tag' => '', 'dx_version' => ''];
+    private const NOT_FOUND = '{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"not-found"}]}';
 
     private const SECOND_SOURCE = [
         'op' => ['form' => 'visit', 'annotation' => ''],
@@ -104,7 +112,137 @@ final class FillMissingTest extends TestCase
         return ['another code' => ['29999999105'], 'a longer code that starts the same' => ['1999999910399']];
     }
 
-    public function testLeavesRowsWithoutASnomedCodeAlone(): void
+    /** @dataProvider unansweredLookups */
+    public function testBlanksEveryFieldOfARowWhoseNewCodeGetsNoAnswer(?int $status, string $body): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE] + self::OTHER_CODE);
+        $status === null ? $this->server->willTimeOut() : $this->server->willReply($status, $body);
+
+        $text = $this->clickFillMissing();
+
+        self::assertSame(['dx' => self::CODE] + self::BLANK, $this->redcap->record(7, '1'));
+        self::assertCount(1, $this->redcap->saves());
+        self::assertStringContainsString('Rows blanked: 1.', $text);
+    }
+
+    /** @return array<string, array{int|null, string}> */
+    public function unansweredLookups(): array
+    {
+        return ['failed' => [null, ''], 'not found' => [404, self::NOT_FOUND]];
+    }
+
+    /** @dataProvider valuesWithoutASnomedCode */
+    public function testBlanksEveryFieldOfARowWithoutASnomedCode(string $value): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => $value] + self::OTHER_CODE);
+
+        $text = $this->clickFillMissing();
+
+        self::assertSame(['dx' => $value] + self::BLANK, $this->redcap->record(7, '1'));
+        self::assertSame([], $this->server->requests());
+        self::assertStringContainsString('Rows blanked: 1.', $text);
+    }
+
+    /** @return array<string, array{string}> */
+    public function valuesWithoutASnomedCode(): array
+    {
+        return ['empty' => [''], 'another code system' => ['1234-5|http://loinc.org']];
+    }
+
+    public function testSaysSoWhenRedcapRefusesToBlankOldValues(): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => ''] + self::OTHER_CODE);
+        $this->redcap->refuseToSave('1', 'Invented refusal');
+
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString('Rows blanked: 0.', $text);
+        self::assertStringContainsString(
+            'Record 1, dx: old values are still in its filled fields, because REDCap did not blank them: Invented refusal',
+            $text
+        );
+    }
+
+    /**
+     * Not looking the code up is what keeps an outage, or a reply without some details, from erasing good values.
+     *
+     * @dataProvider rowsThatRecordTheirCode
+     * @param array<string, string> $filled
+     */
+    public function testNeitherLooksUpNorChangesARowThatRecordsItsCode(array $filled): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE] + $filled);
+
+        $this->clickFillMissing();
+
+        self::assertSame([], $this->server->requests());
+        self::assertSame([], $this->redcap->saves());
+        self::assertSame(['dx' => self::CODE] + $filled, $this->redcap->record(7, '1'));
+    }
+
+    /** @return array<string, array{array<string, string>}> */
+    public function rowsThatRecordTheirCode(): array
+    {
+        return [
+            'every field filled' => [self::FILLED],
+            'a detail the server did not supply' => [['dx_pt' => ''] + self::FILLED],
+            'a release other than the configured one' => [
+                ['dx_version' => '19999999103|http://snomed.info/sct/900000000000207008/version/20240101'] + self::FILLED,
+            ],
+        ];
+    }
+
+    public function testListsUnknownCodesWithTheirRowsAndTriesThemAgain(): void
+    {
+        $other = '29999999105|http://snomed.info/sct';
+        foreach (['1' => self::CODE, '2' => $other, '3' => self::CODE] as $record => $code) {
+            $this->redcap->importRecord(7, (string) $record, ['dx' => $code]);
+            $this->server->willReply(404, self::NOT_FOUND);
+        }
+
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString('19999999103: 2 rows 29999999105: 1 row', $text);
+        self::assertStringNotContainsString('Not filled, or only partly', $text);
+        self::assertSame([], $this->redcap->saves());
+
+        foreach (['1', '2', '3'] as $ignored) {
+            $this->server->willReply(200, self::purpleElbow());
+        }
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString('Rows filled: 3.', $text);
+        self::assertStringNotContainsString('19999999103: 2 rows', $text);
+    }
+
+    /** @dataProvider notFoundReplies */
+    public function testRecognisesNotFoundFromTheBodyAsWellAsTheStatus(int $status, string $body): void
+    {
+        $this->redcap->importRecord(7, '1', ['dx' => self::CODE]);
+        $this->server->willReply($status, $body);
+
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString('19999999103: 1 row', $text);
+        self::assertStringNotContainsString('Not filled, or only partly', $text);
+    }
+
+    /** @return array<string, array{int, string}> */
+    public function notFoundReplies(): array
+    {
+        return [
+            'status 404' => [404, self::NOT_FOUND],
+            'status 400' => [400, self::NOT_FOUND],
+            'status 500' => [500, self::NOT_FOUND],
+            'not the first issue' => [
+                400,
+                '{"resourceType":"OperationOutcome","issue":[{"code":"informational"},{"code":"not-found"}]}',
+            ],
+            'status 404 from a FHIR server that gives no issue code' => [404, '{"resourceType":"OperationOutcome"}'],
+        ];
+    }
+
+    public function testWritesNothingToBlankRowsWithoutASnomedCode(): void
     {
         $this->redcap->importRecord(7, '1', ['dx' => '']);
         $this->redcap->importRecord(7, '2', ['dx' => '1234-5|http://loinc.org']);
@@ -292,7 +430,9 @@ final class FillMissingTest extends TestCase
             'timeout' => [null, '', 'the terminology server could not be reached'],
             'redirect' => [302, '', $status(302)],
             'status 400 with a usable body' => [400, self::purpleElbow(), $status(400)],
-            'unknown code' => [404, '{"resourceType":"OperationOutcome"}', $status(404)],
+            'wrong address' => [404, '<html>Not found</html>', $status(404)],
+            'bad request' => [400, '{"resourceType":"OperationOutcome","issue":[{"code":"invalid"}]}', $status(400)],
+            'malformed issues' => [400, '{"resourceType":"OperationOutcome","issue":[1,{"code":["not-found"]}]}', $status(400)],
             'server error' => [500, 'oops', $status(500)],
             'not JSON' => [200, '<html></html>', "the terminology server's reply could not be read"],
             'another resource' => [200, '{"resourceType":"OperationOutcome"}', "the terminology server's reply could not be read"],
@@ -312,6 +452,121 @@ final class FillMissingTest extends TestCase
                 "the terminology server didn't say which release its answer came from",
             ],
         ];
+    }
+
+    public function testPausesLookupsForAMinuteAfterThreeFailuresInARow(): void
+    {
+        foreach (['1', '2', '3'] as $record) {
+            $this->redcap->importRecord(7, $record, ['dx' => self::CODE]);
+            $this->server->willTimeOut();
+        }
+        $this->redcap->importRecord(7, '4', ['dx' => self::CODE] + self::OTHER_CODE);
+
+        $text = $this->clickFillMissing();
+
+        self::assertCount(3, $this->server->requests());
+        self::assertStringContainsString(
+            'Record 4, dx (code 19999999103): lookups are paused for a minute, because three in a row failed.',
+            $text
+        );
+        self::assertSame(['dx' => self::CODE] + self::BLANK, $this->redcap->record(7, '4'));
+
+        $this->redcap->wait(59);
+        $this->clickFillMissing();
+        self::assertCount(3, $this->server->requests());
+
+        $this->redcap->wait(1);
+        foreach (['1', '2', '3', '4'] as $ignored) {
+            $this->server->willReply(200, self::purpleElbow());
+        }
+        self::assertStringContainsString('Rows filled: 4.', $this->clickFillMissing());
+    }
+
+    public function testPausesAgainIfTheFirstLookupAfterAPauseFails(): void
+    {
+        $this->importRecords(5);
+        $this->clickFillMissing();
+        $this->redcap->wait(60);
+
+        $this->clickFillMissing();
+
+        self::assertCount(4, $this->server->requests());
+    }
+
+    /** @dataProvider answers */
+    public function testAnAnswerEndsTheRowOfFailures(int $status, string $body): void
+    {
+        $this->importRecords(6);
+        $this->server->willTimeOut();
+        $this->server->willTimeOut();
+        $this->server->willReply($status, $body);
+        $this->server->willTimeOut();
+        $this->server->willTimeOut();
+        $this->server->willReply(200, self::purpleElbow());
+
+        $this->clickFillMissing();
+
+        self::assertCount(6, $this->server->requests());
+    }
+
+    /** @return array<string, array{int, string}> */
+    public function answers(): array
+    {
+        return ['found' => [200, self::purpleElbow()], 'not found' => [404, self::NOT_FOUND]];
+    }
+
+    public function testNotFoundNeverPausesLookups(): void
+    {
+        $this->importRecords(5);
+        foreach (range(1, 5) as $ignored) {
+            $this->server->willReply(404, self::NOT_FOUND);
+        }
+
+        $text = $this->clickFillMissing();
+
+        self::assertStringContainsString('19999999103: 5 rows', $text);
+        self::assertSame([], $this->redcap->logEntries());
+    }
+
+    public function testCountsFailuresFromOneRunToTheNext(): void
+    {
+        $this->importRecords(1);
+        foreach (range(1, 4) as $ignored) {
+            $this->clickFillMissing();
+        }
+
+        self::assertCount(3, $this->server->requests());
+    }
+
+    public function testStillPausesWithinARunWhenRedcapRefusesToStoreThePause(): void
+    {
+        $this->redcap->refuseSystemSettings(new \RuntimeException('Invented refusal'));
+        $this->importRecords(5);
+
+        $this->clickFillMissing();
+
+        self::assertCount(3, $this->server->requests());
+    }
+
+    /** A reply can echo the request, with its sign-in, so none of it belongs in the log. */
+    public function testLogsEachFailedRequestWithoutCredentialsOrPatientData(): void
+    {
+        $this->importRecords(5);
+        $this->server->willReply(401, '{"resourceType":"OperationOutcome","issue":[{"code":"login",'
+            . '"diagnostics":"Authorization: Basic aW52ZW50ZWQ6c2VjcmV0"}]}');
+        $this->server->willTimeOut();
+
+        $this->clickFillMissing();
+
+        $entry = static fn (string $reason, int $failures): array => [
+            'message' => 'Lookup failed',
+            'parameters' => ['reason' => $reason, 'failures in a row' => $failures],
+        ];
+        self::assertSame([
+            $entry('the terminology server answered with HTTP status 401', 1),
+            $entry('the terminology server could not be reached (Timeout was reached)', 2),
+            $entry("the terminology server could not be reached (" . \curl_strerror(CURLE_COULDNT_CONNECT) . ')', 3),
+        ], $this->redcap->logEntries());
     }
 
     /**
@@ -498,6 +753,13 @@ final class FillMissingTest extends TestCase
 
         self::assertSame([], $this->server->requests());
         self::assertSame([], $this->redcap->saves());
+    }
+
+    private function importRecords(int $count): void
+    {
+        for ($record = 1; $record <= $count; $record++) {
+            $this->redcap->importRecord(7, (string) $record, ['dx' => self::CODE]);
+        }
     }
 
     private static function purpleElbow(): string

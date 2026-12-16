@@ -30,6 +30,25 @@ abstract class AbstractExternalModule
         return FakeRedcap::current()->systemSettings()[$key] ?? null;
     }
 
+    /**
+     * @param string $key need not be in config.json
+     * @param mixed $value
+     */
+    public function setSystemSetting($key, $value)
+    {
+        FakeRedcap::current()->setSystemSetting($key, $value);
+    }
+
+    /**
+     * @param string $message
+     * @param array<string, mixed> $parameters names may have only letters, digits, spaces, "-", "_" and "$"
+     * @return int the log ID
+     */
+    public function log($message, $parameters = [])
+    {
+        return FakeRedcap::current()->log($message, $parameters);
+    }
+
     /** @return User the signed-in user */
     public function getUser()
     {

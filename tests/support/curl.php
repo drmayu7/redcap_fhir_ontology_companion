@@ -61,9 +61,12 @@ function curl_errno(FakeCurlHandle $handle): int
     return $handle->errno;
 }
 
+/** Real curl's text can name the host or proxy, so the fake adds the address that it was given. */
 function curl_error(FakeCurlHandle $handle): string
 {
-    return $handle->errno === CURLE_OK ? '' : (string) \curl_strerror($handle->errno);
+    return $handle->errno === CURLE_OK
+        ? ''
+        : \curl_strerror($handle->errno) . ': ' . ($handle->options[CURLOPT_URL] ?? '');
 }
 
 /** @return mixed */
