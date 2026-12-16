@@ -48,14 +48,15 @@ Project Design and Setup rights.
 
 **Fill missing** on that page looks up each row whose Version field doesn't already record the row's code, then fills
 all its fields together. If the lookup fails, the server doesn't know the code, or the Source field holds no SNOMED CT
-code, it blanks them, because their old values describe another code. The page lists the codes the server doesn't know,
-and the next run tries them again. After three failed requests in a row, lookups pause for 60 seconds in every project.
-Each failure is in the module's log, without the code or the record.
+code, it blanks them, because their old values describe another code. The page that follows lists the codes the server
+doesn't know, and the next run tries them again. After three failed requests in a row, lookups pause for 60 seconds in
+every project. Each failure is in the module's log, without the code or the record.
 
 So far it:
 
 - reads only codes stored as `code|http://snomed.info/sct`, the provider's default. A row with any other value has its
   filled fields blanked, even if it is a code in another format
+- shows its results only once, on the page that follows
 - doesn't fill a field that was tagged after its row was filled
 - uses only terminology servers that need no sign-in
 - skips records that have repeating forms or events

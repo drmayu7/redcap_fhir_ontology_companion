@@ -15,8 +15,8 @@ final class Backfill
     }
 
     /**
-     * Fills the rows whose Version field doesn't record the code that is in their Source field. Their old values describe
-     * another code, so they are blanked if the new one has no answer (ADR-0006).
+     * Fills the rows whose Version field doesn't record the code that is in their Source field. Their old values
+     * describe another code, so they are blanked if the new one has no answer (ADR-0006).
      *
      * @param list<array{
      *     field: string,
@@ -24,18 +24,11 @@ final class Backfill
      *     problems: list<string>,
      *     ...
      * }> $sources from TagReader
-     * @return array{
-     *     filled: int,
-     *     alreadyFilled: int,
-     *     blanked: int,
-     *     unknownCodes: array<int|string, int>,
-     *     problems: list<string>
-     * } counts of rows, also by code for those the server doesn't know, and what else wasn't filled
      */
-    public function run(array $sources): array
+    public function run(array $sources): BackfillReport
     {
-        $report = ['filled' => 0, 'alreadyFilled' => 0, 'blanked' => 0, 'unknownCodes' => [], 'problems' => []];
-        $usable = self::usableSources($sources, $report['problems']);
+        $report = new BackfillReport();
+        $usable = self::usableSources($sources, $report->problems);
         $fields = [];
         foreach ($usable as $source) {
             array_push($fields, $source['field'], ...array_column($source['filled'], 'field'));
@@ -57,7 +50,7 @@ final class Backfill
             }
         }
         if ($skipped > 0) {
-            $report['problems'][] = "Records with repeating forms or events, which this version skips: $skipped.";
+            $report->problems[] = "Records with repeating forms or events, which this version skips: $skipped.";
         }
         return $report;
     }
@@ -72,22 +65,15 @@ final class Backfill
      *     filled: list<array{field: string, tag: string, termType: string|null}>
      * } $source
      * @param array<string, mixed> $row the row's current values by field
-     * @param array{
-     *     filled: int,
-     *     alreadyFilled: int,
-     *     blanked: int,
-     *     unknownCodes: array<int|string, int>,
-     *     problems: list<string>
-     * } $report gains the outcome
      */
-    private function updateRow(string $record, int $event, array $source, array $row, array &$report): void
+    private function updateRow(string $record, int $event, array $source, array $row, BackfillReport $report): void
     {
         $code = self::code($row[$source['field']] ?? null);
         if ($code !== null && str_starts_with((string) ($row[$source['version']] ?? ''), "$code|")) {
-            $report['alreadyFilled']++;
+            $report->alreadyFilled++;
             return;
         }
-        $name = "Record $record, {$source['field']}" . ($code === null ? '' : " (code $code)");
+        $where = "Record $record, {$source['field']}" . ($code === null ? '' : " (code $code)");
 
         $fields = array_column($source['filled'], 'field');
         $values = array_fill_keys($fields, '');
@@ -98,9 +84,9 @@ final class Backfill
                 $found = true;
                 $values = self::values($source['filled'], $code, $lookup);
             } elseif ($lookup->notFound) {
-                $report['unknownCodes'][$code] = ($report['unknownCodes'][$code] ?? 0) + 1;
+                $report->unknownCodes[$code] = ($report->unknownCodes[$code] ?? 0) + 1;
             } else {
-                $report['problems'][] = "$name: {$lookup->error}.";
+                $report->problems[] = "$where: {$lookup->error}.";
             }
         }
 
@@ -113,15 +99,15 @@ final class Backfill
         }
         $error = $this->records->save($record, [$event => $values]);
         if ($error !== null) {
-            $report['problems'][] = $found
-                ? "$name: REDCap did not save it: $error"
-                : "$name: old values are still in its filled fields, because REDCap did not blank them: $error";
+            $report->problems[] = $found
+                ? "$where: REDCap did not save it: $error"
+                : "$where: old values are still in its filled fields, because REDCap did not blank them: $error";
             return;
         }
-        $report[$found ? 'filled' : 'blanked']++;
+        $found ? $report->filled++ : $report->blanked++;
         $blank = array_keys($values, '', true);
         if ($found && $blank !== []) {
-            $report['problems'][] = "$name: the terminology server supplied nothing for " . implode(', ', $blank) . '.';
+            $report->problems[] = "$where: the terminology server supplied nothing for " . implode(', ', $blank) . '.';
         }
     }
 

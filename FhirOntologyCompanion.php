@@ -5,6 +5,7 @@ namespace DrMayu7\FhirOntologyCompanion;
 use ExternalModules\AbstractExternalModule;
 
 require_once __DIR__ . '/classes/Backfill.php';
+require_once __DIR__ . '/classes/BackfillReport.php';
 require_once __DIR__ . '/classes/FhirClient.php';
 require_once __DIR__ . '/classes/Lookup.php';
 require_once __DIR__ . '/classes/OutagePause.php';
@@ -69,27 +70,18 @@ class FhirOntologyCompanion extends AbstractExternalModule
         return TagReader::read((array) \REDCap::getDataDictionary((int) $this->getProjectId(), 'array'));
     }
 
-    /**
-     * Fills the current project's missing terms.
-     *
-     * @return array{
-     *     filled: int,
-     *     alreadyFilled: int,
-     *     blanked: int,
-     *     unknownCodes: array<int|string, int>,
-     *     problems: list<string>
-     * } counts of rows, also by code for those the server doesn't know, and what else wasn't filled
-     */
-    public function fillMissing(): array
+    /** Fills the current project's missing terms. */
+    public function fillMissing(): BackfillReport
     {
         $settings = [];
         foreach (['server-address', 'timeout', 'edition', 'release', 'dialect'] as $key) {
             $settings[$key] = (string) $this->getSystemSetting($key);
         }
         if (self::siteSettingsError($settings) !== null) {
-            return ['filled' => 0, 'alreadyFilled' => 0, 'blanked' => 0, 'unknownCodes' => [], 'problems' => [
-                "The module's site settings are incomplete or wrong. Ask a REDCap administrator to check them.",
-            ]];
+            $report = new BackfillReport();
+            $report->problems[] =
+                "The module's site settings are incomplete or wrong. Ask a REDCap administrator to check them.";
+            return $report;
         }
 
         $server = new FhirClient(

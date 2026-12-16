@@ -164,29 +164,31 @@ final class FillMissingTest extends TestCase
     }
 
     /**
-     * @dataProvider laterReplies
+     * Not looking the code up is what keeps an outage, or a reply without some details, from erasing good values.
+     *
+     * @dataProvider rowsThatRecordTheirCode
      * @param array<string, string> $filled
      */
-    public function testNeverChangesARowThatRecordsItsCode(array $filled, ?int $status, string $body): void
+    public function testNeitherLooksUpNorChangesARowThatRecordsItsCode(array $filled): void
     {
         $this->redcap->importRecord(7, '1', ['dx' => self::CODE] + $filled);
-        $status === null ? $this->server->willTimeOut() : $this->server->willReply($status, $body);
 
         $this->clickFillMissing();
 
-        self::assertSame(['dx' => self::CODE] + $filled, $this->redcap->record(7, '1'));
+        self::assertSame([], $this->server->requests());
         self::assertSame([], $this->redcap->saves());
+        self::assertSame(['dx' => self::CODE] + $filled, $this->redcap->record(7, '1'));
     }
 
-    /** @return array<string, array{array<string, string>, int|null, string}> */
-    public function laterReplies(): array
+    /** @return array<string, array{array<string, string>}> */
+    public function rowsThatRecordTheirCode(): array
     {
-        $partly = ['dx_pt' => ''] + self::FILLED;
         return [
-            'lookup fails' => [self::FILLED, null, ''],
-            'lookup fails, partly filled' => [$partly, null, ''],
-            'code no longer found' => [self::FILLED, 404, self::NOT_FOUND],
-            'reply without details' => [self::FILLED, 200, LookupReply::snowstorm(null, [], self::VERSION)],
+            'every field filled' => [self::FILLED],
+            'a detail the server did not supply' => [['dx_pt' => ''] + self::FILLED],
+            'a release other than the configured one' => [
+                ['dx_version' => '19999999103|http://snomed.info/sct/900000000000207008/version/20240101'] + self::FILLED,
+            ],
         ];
     }
 
