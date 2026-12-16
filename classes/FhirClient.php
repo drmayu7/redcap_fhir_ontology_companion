@@ -16,6 +16,7 @@ final class FhirClient
     private int $timeout;
     private string $version;
     private string $dialect;
+    private OutagePause $pause;
 
     /**
      * @param string $address the FHIR base address
@@ -24,15 +25,36 @@ final class FhirClient
      * @param string $release YYYYMMDD, or '' for the server's latest
      * @param string $dialect "en-US" or "en-GB". Never plain "en": Snowstorm can then return a synonym that isn't the PT
      */
-    public function __construct(string $address, int $timeout, string $edition, string $release, string $dialect)
-    {
+    public function __construct(
+        string $address,
+        int $timeout,
+        string $edition,
+        string $release,
+        string $dialect,
+        OutagePause $pause
+    ) {
         $this->address = rtrim($address, '/');
         $this->timeout = $timeout;
         $this->version = self::SYSTEM . "/$edition" . ($release === '' ? '' : "/version/$release");
         $this->dialect = $dialect;
+        $this->pause = $pause;
     }
 
     public function lookup(string $code): Lookup
+    {
+        if ($this->pause->isOn()) {
+            return Lookup::failed('lookups are paused for a minute, because three in a row failed');
+        }
+        $lookup = $this->request($code);
+        if ($lookup->error === null || $lookup->notFound) {
+            $this->pause->recordAnswer();
+        } else {
+            $this->pause->recordFailure($lookup->error);
+        }
+        return $lookup;
+    }
+
+    private function request(string $code): Lookup
     {
         $query = http_build_query([
             'system' => self::SYSTEM,
@@ -51,18 +73,38 @@ final class FhirClient
         ]);
         $body = curl_exec($curl);
         if (!is_string($body)) {
-            return Lookup::failed('the terminology server could not be reached (' . curl_error($curl) . ')');
+            // Not curl_error(), whose text can include addresses. This ends up in REDCap's log.
+            $reason = curl_strerror(curl_errno($curl));
+            return Lookup::failed("the terminology server could not be reached ($reason)");
         }
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $reply = json_decode($body, true);
+        if (self::saysNotFound($status, $reply)) {
+            return Lookup::notFound();
+        }
         if ($status !== 200) {
             return Lookup::failed("the terminology server answered with HTTP status $status");
         }
-        return $this->read($body);
+        return $this->read($reply);
     }
 
-    private function read(string $body): Lookup
+    /**
+     * Servers differ in the status they give an unknown code, and a wrong address gives 404 too.
+     *
+     * @param mixed $reply
+     */
+    private static function saysNotFound(int $status, $reply): bool
     {
-        $reply = json_decode($body, true);
+        if (!is_array($reply) || ($reply['resourceType'] ?? null) !== 'OperationOutcome') {
+            return false;
+        }
+        $codes = array_column(self::items($reply['issue'] ?? null), 'code');
+        return in_array('not-found', $codes, true) || ($status === 404 && $codes === []);
+    }
+
+    /** @param mixed $reply */
+    private function read($reply): Lookup
+    {
         if (!is_array($reply) || ($reply['resourceType'] ?? null) !== 'Parameters') {
             return Lookup::failed("the terminology server's reply could not be read");
         }

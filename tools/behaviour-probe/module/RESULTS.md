@@ -79,6 +79,7 @@ Type of each argument. For `survey_hash` and `response_id`, give only the type, 
 | 5. Which overwrite mode cleared the value? | |
 | 6. What does `select_choices_or_calculations` start with for `plain_ontology`? Give only the part up to the first colon. | |
 | 6. Did `field_annotation` show `@READONLY` for `plain_readonly`? | |
+| 7. Was the system setting stored for a user who isn't an administrator? Any error? | |
 
 ## Anything else that surprised you
 

@@ -15,7 +15,8 @@ final class Backfill
     }
 
     /**
-     * Fills the rows whose Version field doesn't record the code that is in their Source field.
+     * Fills the rows whose Version field doesn't record the code that is in their Source field. Their old values describe
+     * another code, so they are blanked if the new one has no answer (ADR-0006).
      *
      * @param list<array{
      *     field: string,
@@ -23,11 +24,17 @@ final class Backfill
      *     problems: list<string>,
      *     ...
      * }> $sources from TagReader
-     * @return array{filled: int, alreadyFilled: int, problems: list<string>} counts of rows, and what wasn't filled
+     * @return array{
+     *     filled: int,
+     *     alreadyFilled: int,
+     *     blanked: int,
+     *     unknownCodes: array<int|string, int>,
+     *     problems: list<string>
+     * } counts of rows, also by code for those the server doesn't know, and what else wasn't filled
      */
     public function run(array $sources): array
     {
-        $report = ['filled' => 0, 'alreadyFilled' => 0, 'problems' => []];
+        $report = ['filled' => 0, 'alreadyFilled' => 0, 'blanked' => 0, 'unknownCodes' => [], 'problems' => []];
         $usable = self::usableSources($sources, $report['problems']);
         $fields = [];
         foreach ($usable as $source) {
@@ -45,19 +52,7 @@ final class Backfill
             }
             foreach ($events as $event => $values) {
                 foreach ($usable as $source) {
-                    $code = self::code($values[$source['field']] ?? null);
-                    if ($code === null) {
-                        continue;
-                    }
-                    if (str_starts_with((string) ($values[$source['version']] ?? ''), "$code|")) {
-                        $report['alreadyFilled']++;
-                        continue;
-                    }
-                    [$saved, $problem] = $this->fill((string) $record, $event, $source['filled'], $code);
-                    $report['filled'] += $saved ? 1 : 0;
-                    if ($problem !== null) {
-                        $report['problems'][] = "Record $record, {$source['field']} (code $code): $problem";
-                    }
+                    $this->updateRow((string) $record, $event, $source, $values, $report);
                 }
             }
         }
@@ -68,27 +63,66 @@ final class Backfill
     }
 
     /**
-     * Looks one code up and writes all its Filled fields together. Other Source fields of the record have their own
-     * writes, because one field that REDCap refuses makes it reject the whole call.
+     * Makes the Filled fields of one Source field agree with its code, or blanks them. They have a write of their own,
+     * because one field that REDCap refuses makes it reject the whole call.
      *
-     * @param list<array{field: string, tag: string, termType: string|null}> $filled
-     * @return array{bool, string|null} whether the fields were written, and what went wrong or is missing
+     * @param array{
+     *     field: string,
+     *     version: string,
+     *     filled: list<array{field: string, tag: string, termType: string|null}>
+     * } $source
+     * @param array<string, mixed> $row the row's current values by field
+     * @param array{
+     *     filled: int,
+     *     alreadyFilled: int,
+     *     blanked: int,
+     *     unknownCodes: array<int|string, int>,
+     *     problems: list<string>
+     * } $report gains the outcome
      */
-    private function fill(string $record, int $event, array $filled, string $code): array
+    private function updateRow(string $record, int $event, array $source, array $row, array &$report): void
     {
-        $lookup = $this->server->lookup($code);
-        if ($lookup->error !== null) {
-            return [false, "{$lookup->error}."];
+        $code = self::code($row[$source['field']] ?? null);
+        if ($code !== null && str_starts_with((string) ($row[$source['version']] ?? ''), "$code|")) {
+            $report['alreadyFilled']++;
+            return;
         }
-        $values = self::values($filled, $code, $lookup);
+        $name = "Record $record, {$source['field']}" . ($code === null ? '' : " (code $code)");
+
+        $fields = array_column($source['filled'], 'field');
+        $values = array_fill_keys($fields, '');
+        $found = false;
+        if ($code !== null) {
+            $lookup = $this->server->lookup($code);
+            if ($lookup->error === null) {
+                $found = true;
+                $values = self::values($source['filled'], $code, $lookup);
+            } elseif ($lookup->notFound) {
+                $report['unknownCodes'][$code] = ($report['unknownCodes'][$code] ?? 0) + 1;
+            } else {
+                $report['problems'][] = "$name: {$lookup->error}.";
+            }
+        }
+
+        $changed = array_filter(
+            $fields,
+            static fn (string $field): bool => (string) ($row[$field] ?? '') !== $values[$field]
+        );
+        if ($changed === []) {
+            return;
+        }
         $error = $this->records->save($record, [$event => $values]);
         if ($error !== null) {
-            return [false, "REDCap did not save it: $error"];
+            $report['problems'][] = $found
+                ? "$name: REDCap did not save it: $error"
+                : "$name: old values are still in its filled fields, because REDCap did not blank them: $error";
+            return;
         }
+        $report[$found ? 'filled' : 'blanked']++;
         $blank = array_keys($values, '', true);
-        return [true, $blank === []
-            ? null
-            : 'the terminology server supplied nothing for ' . implode(', ', $blank) . '.'];
+        if ($found && $blank !== []) {
+            $report['problems'][] = "$name: the terminology server supplied nothing for " . implode(', ', $blank) . '.';
+        }
     }
 
     /**

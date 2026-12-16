@@ -48,6 +48,11 @@ $show = static fn ($text): string => htmlspecialchars((string) $text, ENT_QUOTES
     <p><button type="submit">Go</button></p>
 </form>
 
+<form method="post">
+    <input type="hidden" name="action" value="setting">
+    <p><button type="submit">Write a system setting</button></p>
+</form>
+
 <h5>Log, newest first</h5>
 <form method="post">
     <input type="hidden" name="action" value="clear">

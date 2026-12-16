@@ -7,6 +7,7 @@ use ExternalModules\AbstractExternalModule;
 require_once __DIR__ . '/classes/Backfill.php';
 require_once __DIR__ . '/classes/FhirClient.php';
 require_once __DIR__ . '/classes/Lookup.php';
+require_once __DIR__ . '/classes/OutagePause.php';
 require_once __DIR__ . '/classes/RecordAccess.php';
 require_once __DIR__ . '/classes/TagReader.php';
 
@@ -71,7 +72,13 @@ class FhirOntologyCompanion extends AbstractExternalModule
     /**
      * Fills the current project's missing terms.
      *
-     * @return array{filled: int, alreadyFilled: int, problems: list<string>} counts of rows, and what wasn't filled
+     * @return array{
+     *     filled: int,
+     *     alreadyFilled: int,
+     *     blanked: int,
+     *     unknownCodes: array<int|string, int>,
+     *     problems: list<string>
+     * } counts of rows, also by code for those the server doesn't know, and what else wasn't filled
      */
     public function fillMissing(): array
     {
@@ -80,7 +87,7 @@ class FhirOntologyCompanion extends AbstractExternalModule
             $settings[$key] = (string) $this->getSystemSetting($key);
         }
         if (self::siteSettingsError($settings) !== null) {
-            return ['filled' => 0, 'alreadyFilled' => 0, 'problems' => [
+            return ['filled' => 0, 'alreadyFilled' => 0, 'blanked' => 0, 'unknownCodes' => [], 'problems' => [
                 "The module's site settings are incomplete or wrong. Ask a REDCap administrator to check them.",
             ]];
         }
@@ -91,7 +98,8 @@ class FhirOntologyCompanion extends AbstractExternalModule
             (int) ($settings['timeout'] ?: 3),
             $settings['edition'],
             $settings['release'],
-            $settings['dialect']
+            $settings['dialect'],
+            new OutagePause($this)
         );
         $records = new RecordAccess((int) $this->getProjectId());
         return (new Backfill($records, $server))->run($this->taggedSourceFields());

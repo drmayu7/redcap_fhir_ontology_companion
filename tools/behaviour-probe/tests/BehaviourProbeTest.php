@@ -225,6 +225,17 @@ final class BehaviourProbeTest extends TestCase
         self::assertSame([], $this->redcap->saves);
     }
 
+    public function testShowsWhetherASystemSettingWasStored(): void
+    {
+        $this->redcap->openPage(['action' => 'setting']);
+        $this->redcap->systemSettingRefusal = 'Invented refusal';
+        $this->redcap->openPage(['action' => 'setting']);
+
+        $answers = array_column($this->redcap->logged('System setting written'), 'stored');
+        self::assertEqualsCanonicalizing([true, 'Failed: Invented refusal'], $answers);
+        self::assertSame([], $this->redcap->saves);
+    }
+
     public function testWritesOnceFromTheCronWhenAsked(): void
     {
         $this->redcap->data['7'][41] = ['plain_written' => 'old'];

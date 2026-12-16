@@ -58,6 +58,7 @@ browser's reload button, which would repeat your last write.
 | **Write finished** | The module wrote a value. It shows the value before, the value sent, what REDCap returned (including `errors` and `item_count`), the value afterwards, and the locks before and after. |
 | **Value read** | The answer to "Only read the value and the locks". |
 | **Data dictionary read** | The answer to "Only show how the data dictionary lists the field". |
+| **System setting written** | The answer to "Write a system setting". |
 | **Write refused** | The project isn't in Development status. |
 
 If a "Write finished" entry shows `exception`, REDCap stopped the write with an error. Note the words of the error, but
@@ -149,6 +150,9 @@ Record `1` must be unlocked.
    enter record `1`, the event ID and field `plain_ontology`, and choose **Only show how the data dictionary lists the
    field**. Does `select_choices_or_calculations` start with `FHIR:`? Then do the same for `plain_readonly`. Does
    `field_annotation` show `@READONLY`?
+7. **System settings.** Sign in as a user who has Project Design and Setup rights in the test project but isn't an
+   administrator. On the probe page, click **Write a system setting**. Does the log say `"stored": true`, or give an
+   error?
 
 ## When you finish
 
