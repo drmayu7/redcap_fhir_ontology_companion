@@ -60,6 +60,11 @@ final class FillMissingTest extends TestCase
         $this->redcap->createProject(7, self::FIELDS);
     }
 
+    protected function assertPostConditions(): void
+    {
+        self::assertSame(0, $this->server->unusedAnswers(), 'The test set up answers that no request used.');
+    }
+
     public function testFillsAllFieldsOfARowTogetherFromOneReply(): void
     {
         $this->redcap->importRecord(7, '1', ['dx' => self::CODE]);

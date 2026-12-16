@@ -41,6 +41,12 @@ final class FakeTerminologyServer
         $this->outcomes[] = ['errno' => CURLE_OPERATION_TIMEDOUT, 'status' => 0, 'body' => ''];
     }
 
+    /** How many answers no request has used. A test that leaves any didn't test what it set up. */
+    public function unusedAnswers(): int
+    {
+        return count($this->outcomes);
+    }
+
     /** @return list<array<int, mixed>> */
     public function requests(): array
     {
