@@ -185,7 +185,7 @@ Write a small parser that:
 - checks the tag-name boundary, so `@SCT-TERM-OF` does not match `@SCT-TERM-OF-X`
 - reports a missing source field, a self-reference and duplicates on the setup page
 
-Read the annotation from `REDCap::getDataDictionary()` (`field_annotation`). [Section 12](#12-calling-the-redcap-class) shows the call.
+Read the annotation from `REDCap::getDataDictionary()` (`field_annotation`). [Section 12](#12-calling-the-redcap-class-and-the-module-framework) shows the call.
 
 ## 8. Is the ontology binding visible?
 
@@ -264,7 +264,9 @@ The [REDCap terms][terms] say the software and derivative works may not "be dist
 - never put it in CI logs, caches or artifacts
 - ask the licence holder before using it on hosted CI runners, even from private secrets
 
-## 12. Calling the `REDCap` class
+## 12. Calling the `REDCap` class and the module framework
+
+### The `REDCap` class
 
 Its documentation is only inside a REDCap install, so the argument orders below come from Vanderbilt's own published modules (**Likely**). `stubs/external-modules.phpstub` and the fakes in both test suites follow them.
 
@@ -275,6 +277,20 @@ Its documentation is only inside a REDCap install, so the argument orders below 
 | The `array` format of `getData`: `[record][event_id][field]`, with repeats under `[record]['repeat_instances']` | [Cross-Project Piping][cpp-array] |
 | `saveData(['project_id' => ..., 'dataFormat' => ..., 'data' => ..., 'overwriteBehavior' => ...])` | [API Sync][as-save] |
 | `saveData` returns an array whose `errors` is a list of texts, empty if all was saved | [API Sync][as-save] |
+
+### The module framework
+
+These are **Confirmed** in the framework docs. `tests/MethodSourcesTest.php` fails if the stub or a fake in `tests/support` has a method that neither table lists with a source.
+
+| Call | What the docs say | Source |
+|---|---|---|
+| `getProjectId()` | The current project ID | [methods:81][m81] |
+| `getSystemSetting($key)` | `null` if no value is set | [methods:99][m99] |
+| `setSystemSetting($key, $value)` | Shared by all projects. The key need not be in `config.json`. Who may call it is an [open question](#open-questions) | [methods:142][m142] |
+| `getUser($username)` | The current user if no name is given. Throws if there is none | [methods:102][m102] |
+| `hasDesignRights($projectId)` | On the `User` object. The current project if none is given | [methods:210][m210] |
+| `log($message, $parameters)` | Returns the log ID. Parameter names may have only letters, digits, spaces, dashes, underscores and dollar signs. Without a signed-in user it needs `enable-no-auth-logging` | [methods:121][m121] |
+| `query($sql, $parameters)` | Returns a `mysqli_result` compatible object. Throws on a query error | [methods:122][m122] |
 
 ## Open questions
 
@@ -298,11 +314,17 @@ Its documentation is only inside a REDCap install, so the argument orders below 
 
 [fw]: https://github.com/vanderbilt-redcap/external-module-framework-docs/tree/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9
 [m18]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L18
+[m81]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L81
 [m91]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L91
+[m99]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L99
+[m102]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L102
 [m116]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L116
 [m121]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L121
+[m122]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L122
 [m124]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L124
 [m139]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L139
+[m142]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L142
+[m210]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/methods/README.md?plain=1#L210
 [h54]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/hooks.md?plain=1#L54
 [h59]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/hooks.md?plain=1#L59
 [c21]: https://github.com/vanderbilt-redcap/external-module-framework-docs/blob/abb0976b4d0b5f4b6c2b5b5bfd087e7deafb17c9/config.md?plain=1#L21
